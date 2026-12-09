@@ -412,6 +412,7 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
                 // links, and used to only arrive with "final", several
                 // seconds after everything else was already visible.
                 shopLinks: evt.shopLinks,
+                amazonPick: evt.amazonPick || null,
               });
             } else if (evt.type === "final") {
               finalData = evt;
@@ -1165,6 +1166,33 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
                   🛍️ {item}
                 </button>
               ))}
+            </div>
+          )}
+          {/* No partner product answered this question, so the AI's own pick is
+              offered on Amazon through /alt, which carries our Associates tag
+              and records the click. Clearly labelled as an affiliate link. */}
+          {!result.matchedListing && result.amazonPick?.name && (
+            <div style={{ border: "0.5px solid var(--color-border-tertiary)", borderRadius: 10, margin: "12px 0", overflow: "hidden" }}>
+              <div style={{ padding: "12px 14px" }}>
+                <div style={{ fontSize: 10, letterSpacing: "0.05em", textTransform: "uppercase", color: "var(--color-text-tertiary)", marginBottom: 8 }}>
+                  Our research pick, on Amazon
+                </div>
+                <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                  <span style={{ fontSize: 13, fontWeight: 500 }}>{result.amazonPick.name}</span>
+                  <a
+                    href={`/alt?p=${encodeURIComponent(result.amazonPick.name)}&ctx=research`}
+                    target="_blank"
+                    rel="noopener noreferrer sponsored"
+                    onClick={() => trackEvent("amazon_pick_click", {})}
+                    style={{ display: "inline-block", fontSize: 13, fontWeight: 500, color: "#fff", background: "#854F0B", padding: "8px 16px", borderRadius: 8, textDecoration: "none" }}
+                  >
+                    Find it on Amazon →
+                  </a>
+                </div>
+              </div>
+              <div style={{ padding: "7px 14px", background: "var(--color-background-secondary)", fontSize: 11, color: "var(--color-text-tertiary)", lineHeight: 1.5 }}>
+                This is an Amazon affiliate link: as an Amazon Associate we earn from qualifying purchases, and your price never changes. The AI chose this product with no knowledge of what we earn. It opens an Amazon search, so check the price, availability and exact model there.
+              </div>
             </div>
           )}
           {result.shopLinks?.length > 0 && (

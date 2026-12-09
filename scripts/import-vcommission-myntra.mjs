@@ -50,10 +50,17 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import pg from "pg";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PROGRESS_FILE = path.join(__dirname, ".myntra-import-progress.json");
+const PROGRESS_FILE = path.join(__dirname, ".myntra-import-progress.json"); // keyed per file path, so campaigns do not collide
 
 const NETWORK = "vCommission";
-const DEFAULT_CAMPAIGN_ID = "10882"; // Myntra — https://track.vcommission.com/click?campaign_id=10882&pub_id=130649
+// Which vCommission campaign these files belong to. Defaults to Myntra (10882);
+// pass --campaign=10240 (Tata CLiQ) or set CAMPAIGN_ID for any other merchant.
+// campaign_id is a property of WHICH FEED a row came from, so it is prefixed
+// onto every external_id — two merchants can never overwrite each other's rows.
+//   Myntra    https://track.vcommission.com/click?campaign_id=10882&pub_id=130649
+//   Tata CLiQ https://track.vcommission.com/click?campaign_id=10240&pub_id=130649
+const CAMPAIGN_ARG = (process.argv.find((a) => a.startsWith("--campaign=")) || "").split("=")[1];
+const DEFAULT_CAMPAIGN_ID = String(CAMPAIGN_ARG || process.env.CAMPAIGN_ID || "10882").replace(/[^0-9]/g, "") || "10882";
 const BATCH_SIZE = 400; // matches lib/db.js bulkUpsertFeedListings' MAX_ROWS_PER_STATEMENT
 const LOG_EVERY_MS = 5000;
 
@@ -435,11 +442,12 @@ async function importFile(pool, filePath, progress, stats, minPrice) {
 }
 
 async function main() {
-  const files = process.argv.slice(2);
+  const files = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   if (!files.length) {
-    console.error("Usage: node scripts/import-vcommission-myntra.mjs <file1.csv> [file2.csv ...]");
+    console.error("Usage: node scripts/import-vcommission-myntra.mjs [--campaign=10240] <file1.csv> [file2.csv ...]");
     process.exit(1);
   }
+  console.log(`Importing into vCommission campaign ${DEFAULT_CAMPAIGN_ID} (new rows arrive as 'pending'; approve them in the admin review queue).`);
   if (!process.env.DATABASE_URL) {
     console.error("DATABASE_URL env var is required (production Supabase connection string).");
     process.exit(1);

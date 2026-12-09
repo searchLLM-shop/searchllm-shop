@@ -19,6 +19,15 @@ import { issueRetryTicket, verifyRetryTicket } from "@/lib/retryTicket";
 import { waitUntil } from "@vercel/functions";
 import { refreshPickPrice } from "@/lib/livePrice";
 import { quickCommercePayload } from "@/lib/quickCommerce";
+
+// When no partner product answers the question, the AI's own pick is offered as
+// an Amazon.in search through /alt, which carries our Associates tag (set in
+// AMAZON_ASSOCIATES_TAG) and records the click. Only offered when the tag is
+// configured, so we never send untagged traffic labelled as affiliate.
+function amazonPickPayload(term) {
+  const name = String(term || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  return name && process.env.AMAZON_ASSOCIATES_TAG ? { name } : null;
+}
 import { isProbeSupported, formatInr } from "@/lib/priceProbe";
 import { getOrCreateGuestId } from "@/lib/guestId";
 import { PLANS, LOYALTY, dailyPickLimit } from "@/lib/constants";
@@ -858,6 +867,9 @@ export async function POST(req) {
                         moreChoices: earlyMoreChoices.map((l) => toClientPayload(l)),
                         alternatives: earlyAlternatives,
                         shopLinks: shopLinksEarly,
+                        amazonPick: pickChosenMatch
+                          ? null
+                          : amazonPickPayload(extractStringField(raw, "shoppingTerm") || earlyAlternatives[0]?.name || query),
                       });
                     } catch {
                       // Not actually valid JSON yet despite balanced
@@ -1168,6 +1180,13 @@ export async function POST(req) {
             // URLs (see pickShopLinks above), not generic search-URL
             // templates, and not restricted to any fixed set of retailers.
             shopLinks: finalShopLinks,
+            amazonPick: chosenMatch
+              ? null
+              : amazonPickPayload(
+                  (typeof parsed.shoppingTerm === "string" && parsed.shoppingTerm.trim()) ||
+                    parsed.alternatives?.[0]?.name ||
+                    query
+                ),
             // Search points: registered users earn per pick under a daily
             // cap; guests see a day-expiring figure computed from today's
             // picks (never stored — vanishes at midnight unless they sign
