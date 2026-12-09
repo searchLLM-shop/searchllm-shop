@@ -70,7 +70,7 @@ const CATEGORY_KEYWORDS = {
   electronics: ["electronics", "headphone", "audio", "laptop", "phone", "computer", "tech", "mobile", "gadget", "appattribution"],
   beauty: ["beauty", "skincare", "cosmetic", "makeup", "fragrance", "nykaa", "cosmetics"],
   home: ["home", "kitchen", "furniture", "decor", "appliance"],
-  fashion: ["clothing", "dress", "skirt", "apparel", "fashion", "footwear", "shoes", "jeans", "denim", "accessories", "myntra", "ajio"],
+  fashion: ["clothing", "dress", "skirt", "apparel", "fashion", "footwear", "shoes", "jeans", "denim", "accessories", "myntra", "ajio", "jewel", "handbag", "wallet", "luggage"],
   health: ["nutrition", "supplement", "wellness", "health", "vitamin", "protein", "fitness", "ayurved"],
   shopping: ["ecommerce", "marketplace", "shopping", "store", "shopsy", "flipkart", "grocery"],
 };
@@ -101,7 +101,8 @@ function deriveKeywords(title, category) {
 //            doesn't have. Prefer that over rebuilding one, since it's the
 //            vendor's own authoritative link.
 function money(value) {
-  const n = Number(value);
+  // Tata CLiQ writes prices as "INR 387.00"; Myntra/Shopsy as plain numbers.
+  const n = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
   if (!Number.isFinite(n) || n <= 0) return null;
   return `₹${Math.round(n).toLocaleString("en-IN")}`;
 }
@@ -128,16 +129,38 @@ function buildTrackedLink(productUrl, campaignId) {
     return null;
   }
 }
+// Tata CLiQ's feed was built for their Facebook remarketing, so every URL ends
+// in ?cid=sm:dpa:facebook:remarketing:<date>. That would label our affiliate
+// visits as their Facebook ads in their own analytics, so drop it and rebuild
+// the tracked link from the clean URL.
+function cleanProductUrl(u) {
+  try {
+    const x = new URL(u);
+    if (/^sm:dpa:/i.test(x.searchParams.get("cid") || "")) x.searchParams.delete("cid");
+    return x.toString();
+  } catch { return u; }
+}
+function audienceKeywords(g) {
+  const v = String(g || "").trim().toLowerCase();
+  if (v === "female" || v === "women" || v === "womens") return ["women", "womens", "ladies"];
+  if (v === "male" || v === "men" || v === "mens") return ["men", "mens"];
+  if (v === "kids" || v === "boys" || v === "girls") return ["kids"];
+  return []; // "unisex" / blank / stray values: no audience claim
+}
+function colourKeywords(c) {
+  return String(c || "").toLowerCase().replace(/[^a-zs]/g, " ").split(/s+/).filter((w) => w.length > 2).slice(0, 3);
+}
 export function parseProductRow(raw, campaignId) {
   const id = raw.id || raw.product_id;
   const title = raw.title || raw.name;
-  const productUrl = raw.link || raw.url || raw.preview_url;
+  const productUrl = cleanProductUrl(raw.link || raw.url || raw.preview_url);
   if (!id || !title || !productUrl) return null;
 
   const availability = String(raw.availability || "").toLowerCase();
   if (availability && !availability.includes("in stock")) return null;
 
-  const link = raw.tracking_url && String(raw.tracking_url).startsWith("http")
+  const feedHadRemarketingTag = /cid%3Dsm%3Adpa/i.test(String(raw.tracking_url || ""));
+  const link = raw.tracking_url && String(raw.tracking_url).startsWith("http") && !feedHadRemarketingTag
     ? String(raw.tracking_url)
     : buildTrackedLink(productUrl, campaignId);
   if (!link) return null;
@@ -170,11 +193,19 @@ export function parseProductRow(raw, campaignId) {
     product: String(title).slice(0, 300),
     price,
     category,
-    keywords: deriveKeywords(`${title} ${verticalWords} ${brand}`, category),
+    keywords: Array.from(new Set([
+      ...deriveKeywords(`${title} ${verticalWords} ${brand}`, category),
+      ...audienceKeywords(raw.gender),
+      ...colourKeywords(raw.color),
+    ])),
     networkLink: link,
     imageUrl: firstImageUrl(raw),
     merchantDomain,
-    discount: Number(raw.discount) > 0 ? `${Math.round(Number(raw.discount))}% off` : null,
+    // Tata CLiQ ships the percentage in "label" (63 = 63% off); others in "discount".
+    discount: (() => {
+      const d = Number(raw.discount) > 0 ? Number(raw.discount) : (Number(raw.label) > 0 && Number(raw.label) < 100 ? Number(raw.label) : 0);
+      return d > 0 ? `${Math.round(d)}% off` : null;
+    })(),
     pitch: String(raw.description || "").replace(/\s+/g, " ").trim().slice(0, 200) || null,
     regions: ["IN"],
     rating: Number.isFinite(rating) && rating > 0 ? Math.round(rating * 10) / 10 : null,
@@ -348,6 +379,26 @@ export async function readHeader(filePath) {
   return { header: rows[0].map((h) => h.trim()), headerByteLength: Buffer.byteLength(headerLine, "utf8") };
 }
 
+// Tata CLiQ exports: three of the files repeat "product_type" in the header
+// but two of those carry only ONE product_type value per row, so every column
+// after it is shifted by one (gender lands in product_type...). When a row is
+// exactly one value short and the header has a repeated name, drop the repeat.
+// When a repeated name is really present in the data, keep the first non-empty.
+function rowToObject(header, row) {
+  let h = header;
+  if (row.length === header.length - 1) {
+    const seen = new Set();
+    const dupAt = header.findIndex((n) => (seen.has(n) ? true : (seen.add(n), false)));
+    if (dupAt >= 0) h = header.filter((_, i) => i !== dupAt);
+  }
+  const obj = {};
+  h.forEach((name, i) => {
+    const v = row[i] ?? "";
+    if (obj[name] === undefined || obj[name] === "") obj[name] = v;
+  });
+  return obj;
+}
+
 async function importFile(pool, filePath, progress, stats, minPrice) {
   const size = fs.statSync(filePath).size;
   const { header, headerByteLength } = await readHeader(filePath);
@@ -380,8 +431,7 @@ async function importFile(pool, filePath, progress, stats, minPrice) {
     const listings = [];
     for (const row of toWrite) {
       fileSeen++;
-      const obj = {};
-      header.forEach((h, i) => { obj[h] = row[i] ?? ""; });
+      const obj = rowToObject(header, row);
       if (minPrice > 0) {
         const p = Number(obj.sale_price || obj.price);
         if (!Number.isFinite(p) || p < minPrice) continue;
