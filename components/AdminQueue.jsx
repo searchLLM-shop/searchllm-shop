@@ -26,6 +26,7 @@ export default function AdminQueue() {
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState(null);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkDone, setBulkDone] = useState(0);
   const [enriching, setEnriching] = useState(false);
   const [enrichMsg, setEnrichMsg] = useState(null);
   const [backfill, setBackfill] = useState({ running: false, processed: 0, remaining: null });
@@ -80,15 +81,26 @@ export default function AdminQueue() {
 
   async function bulkAct(status) {
     const verb = status === "approved" ? "approve" : "reject";
-    if (!window.confirm(`This will ${verb} ALL ${(pendingCounts?.total ?? pending.length).toLocaleString()} pending listings across every network, not just the ones shown. Continue?`)) return;
+    const howMany = pendingCounts?.total != null ? `ALL ${pendingCounts.total.toLocaleString()}` : "ALL";
+    if (!window.confirm(`This will ${verb} ${howMany} pending listings across every network, not just the ones shown. Continue?`)) return;
     setBulkBusy(true);
+    setBulkDone(0);
     try {
-      const resp = await fetch("/api/admin/listings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      if (!resp.ok) throw new Error("Bulk action failed");
+      // The server works in time-boxed batches (done:false = more remain), so
+      // keep calling until it says it is finished.
+      let total = 0;
+      for (let i = 0; i < 1000; i++) {
+        const resp = await fetch("/api/admin/listings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status }),
+        });
+        const data = await resp.json().catch(() => null);
+        if (!resp.ok || !data) throw new Error(`Bulk action stopped after ${total.toLocaleString()} listings — press it again to continue`);
+        total += data.count || 0;
+        setBulkDone(total);
+        if (data.done) break;
+      }
       await load(page);
     } catch (e) {
       setErrorMsg(e.message);
@@ -496,10 +508,10 @@ export default function AdminQueue() {
         <div style={{ fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 10 }}>{enrichMsg}</div>
       )}
 
-      {!loading && (pendingCounts?.total > 0) && (
+      {!loading && pendingCounts && (pendingCounts.total > 0 || pendingCounts.total == null) && (
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", padding: "10px 14px", marginBottom: 12, background: "var(--color-background-tertiary)", borderRadius: 10 }}>
           <span style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>
-            {pendingCounts.total.toLocaleString()} pending
+            {pendingCounts.total != null ? `${pendingCounts.total.toLocaleString()} pending` : "Pending count unavailable (too many to count quickly)"}
             {pendingCounts.pausedGerman > 0 && (
               <span style={{ color: "var(--color-text-tertiary)", fontWeight: 400 }}>
                 {" "}· {pendingCounts.pausedGerman.toLocaleString()} German-market listings held out of review while German support is paused — they return here untouched when it re-enables
@@ -517,7 +529,7 @@ export default function AdminQueue() {
             disabled={bulkBusy}
             style={{ background: "#0F6E56", color: "#fff", border: "none", borderRadius: 7, padding: "6px 14px", cursor: bulkBusy ? "default" : "pointer", fontSize: 12, fontWeight: 500, opacity: bulkBusy ? 0.6 : 1 }}
           >
-            {bulkBusy ? "Working…" : "Approve all pending"}
+            {bulkBusy ? `Working… ${bulkDone.toLocaleString()} done` : "Approve all pending"}
           </button>
           <button
             onClick={() => bulkAct("rejected")}

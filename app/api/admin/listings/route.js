@@ -32,12 +32,20 @@ export async function GET(req) {
   const limit = Math.min(Number(params.get("limit")) || 50, 200);
   const offset = Math.max(Number(params.get("offset")) || 0, 0);
 
-  const [listings, counts] = await Promise.all([
-    getPendingListings({ limit, offset }),
-    countPendingListings(),
-  ]);
-
-  return Response.json({ listings, counts, limit, offset });
+  // Each half is guarded on its own: a slow count must not blank the list,
+  // and a failed list must still say so as JSON rather than an empty body.
+  let listings = [];
+  let listError = null;
+  try {
+    listings = await getPendingListings({ limit, offset });
+  } catch (e) {
+    listError = e.message;
+  }
+  const counts = await countPendingListings();
+  if (listError && counts.total == null) {
+    return Response.json({ error: `Review queue is slow right now: ${listError}` }, { status: 503 });
+  }
+  return Response.json({ listings, counts, limit, offset, listError });
 }
 
 export async function PATCH(req) {
