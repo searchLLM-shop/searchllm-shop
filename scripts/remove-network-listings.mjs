@@ -45,29 +45,44 @@ async function retry(label, fn) {
   throw new Error(`${label} kept failing — run the same command again to continue`);
 }
 
-const count = async (sql) => (await pool.query(sql, [network])).rows[0].n;
-const total = await count(`SELECT COUNT(*)::int n FROM listings WHERE network = $1`);
-const byStatus = (await pool.query(`SELECT status, COUNT(*)::int n FROM listings WHERE network = $1 GROUP BY status`, [network])).rows;
-const clicks = await count(`SELECT COUNT(*)::int n FROM network_clicks WHERE listing_id IN (SELECT id FROM listings WHERE network = $1)`);
-const sites = await count(`SELECT COUNT(*)::int n FROM microsites WHERE listing_id IN (SELECT id FROM listings WHERE network = $1)`);
-const lists = await count(`SELECT COUNT(*)::int n FROM shopping_list_items WHERE listing_id IN (SELECT id FROM listings WHERE network = $1)`).catch(() => 0);
-console.log(`${network}: ${total.toLocaleString()} listings`, byStatus.map((r) => `${r.status}=${r.n}`).join(" "));
-console.log(`  referenced by: ${clicks} click records, ${sites} answer pages, ${lists} shopping-list items`);
-if (!execute) { console.log("\nDry run only. Add --execute to reject, unlink and delete."); await pool.end(); process.exit(0); }
+// listings has no plain index on "network", so a bare WHERE network = ... scans
+// all ~5M rows and hits Supabase's statement timeout. The unique index on
+// (network, external_id) WHERE external_id IS NOT NULL does cover it, but only
+// when the query repeats that condition. So: find the ids ONCE through that
+// index, then work from the id list everywhere else.
+const { rows: idRows } = await retry("find listings", () =>
+  pool.query(`SELECT id, status FROM listings WHERE network = $1 AND external_id IS NOT NULL`, [network]));
+const ids = idRows.map((r) => r.id);
+const byStatus = {};
+for (const r of idRows) byStatus[r.status] = (byStatus[r.status] || 0) + 1;
+console.log(`${network}: ${ids.length.toLocaleString()} listings`, Object.entries(byStatus).map(([k, v]) => `${k}=${v}`).join(" "));
+if (!ids.length) { console.log("Nothing to remove."); await pool.end(); process.exit(0); }
 
-await retry("reject", () => pool.query(`UPDATE listings SET status = 'rejected' WHERE network = $1 AND status <> 'rejected'`, [network]));
+const countRef = async (table) =>
+  (await pool.query(`SELECT COUNT(*)::int n FROM ${table} WHERE listing_id = ANY($1::int[])`, [ids])).rows[0].n;
+const clicks = await retry("count clicks", () => countRef("network_clicks"));
+const sites = await retry("count pages", () => countRef("microsites"));
+const lists = await countRef("shopping_list_items").catch(() => 0);
+console.log(`  referenced by: ${clicks} click records, ${sites} answer pages, ${lists} shopping-list items`);
+if (!execute) { console.log("Dry run only. Add --execute to reject, unlink and delete."); await pool.end(); process.exit(0); }
+
+const CHUNK = 2000;
+for (let i = 0; i < ids.length; i += CHUNK) {
+  const part = ids.slice(i, i + CHUNK);
+  await retry("reject", () => pool.query(`UPDATE listings SET status = 'rejected' WHERE id = ANY($1::int[]) AND status <> 'rejected'`, [part]));
+}
 console.log("1/3 recommendations stopped (all set to rejected)");
 
-await retry("unlink clicks", () => pool.query(`UPDATE network_clicks SET listing_id = NULL WHERE listing_id IN (SELECT id FROM listings WHERE network = $1)`, [network]));
-await retry("unlink pages", () => pool.query(`UPDATE microsites SET listing_id = NULL WHERE listing_id IN (SELECT id FROM listings WHERE network = $1)`, [network]));
+await retry("unlink clicks", () => pool.query(`UPDATE network_clicks SET listing_id = NULL WHERE listing_id = ANY($1::int[])`, [ids]));
+await retry("unlink pages", () => pool.query(`UPDATE microsites SET listing_id = NULL WHERE listing_id = ANY($1::int[])`, [ids]));
 console.log("2/3 references cleared");
 
 let deleted = 0;
-while (true) {
-  const r = await retry("delete", () => pool.query(`DELETE FROM listings WHERE id IN (SELECT id FROM listings WHERE network = $1 LIMIT 2000)`, [network]));
+for (let i = 0; i < ids.length; i += CHUNK) {
+  const part = ids.slice(i, i + CHUNK);
+  const r = await retry("delete", () => pool.query(`DELETE FROM listings WHERE id = ANY($1::int[])`, [part]));
   deleted += r.rowCount;
   console.log(`  deleted ${deleted.toLocaleString()}`);
-  if (r.rowCount < 2000) break;
 }
 console.log(`3/3 done: ${deleted.toLocaleString()} ${network} listings deleted.`);
 console.log("Note: Supabase shows disk SIZE, which only goes down after a full vacuum/resize — see the chat for details.");
