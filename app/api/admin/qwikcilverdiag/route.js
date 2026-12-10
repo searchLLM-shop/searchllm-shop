@@ -7,6 +7,8 @@
 // for each of LOYALTY.VOUCHER_CATALOG's brands, then hardcode the mapping.
 //
 // GET  ?category=<id>   -> that category's subcategories/products
+// GET  ?check=1          -> which server we are connected to, and whether
+//   every mapped brand SKU exists there (short output)
 // GET  (no params)       -> root category list
 // GET  ?sku=<sku>        -> full product details (denominations, price type)
 // GET  ?orderStatus=<refno> -> Order Status API for a refno testOrder()
@@ -28,7 +30,7 @@
 
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { isAdminUser } from "@/lib/isAdmin";
-import { getCategories, listCategoryProducts, getProduct, testOrder, testOrderCustom, TEST_SKUS, echoTest, getOrderStatus, getActivatedCards } from "@/lib/vouchers/qwikcilver";
+import { getCategories, listCategoryProducts, getProduct, testOrder, testOrderCustom, TEST_SKUS, echoTest, getOrderStatus, getActivatedCards, checkCatalog } from "@/lib/vouchers/qwikcilver";
 
 export const maxDuration = 30;
 
@@ -54,6 +56,9 @@ export async function GET(req) {
     // itself alters a POST body in transit — see echoTest() in
     // lib/vouchers/qwikcilver.js. Remove once signature_invalid is
     // resolved.
+    if (params.get("check")) {
+      return Response.json(await checkCatalog());
+    }
     if (params.get("echoTest")) {
       const result = await echoTest();
       return Response.json(result);
