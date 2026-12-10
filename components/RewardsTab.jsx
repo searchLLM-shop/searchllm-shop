@@ -246,6 +246,9 @@ export default function RewardsTab() {
   }
 
   const available = data.available;
+  // Only points in blocks whose platform fee is paid can become a voucher.
+  const redeemable = data.redeemable ?? 0;
+  const lockedByFee = available >= (cfg.DENOMINATIONS?.[0] || blockSize) && redeemable < available;
 
   return (
     <div>
@@ -254,8 +257,10 @@ export default function RewardsTab() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10, marginBottom: 8 }}>
         <div style={{ background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: 10, padding: "14px 16px" }}>
           <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginBottom: 6 }}>Available to redeem</div>
-          <div style={{ fontSize: 24, fontWeight: 600, color: "#0F6E56", lineHeight: 1.1 }}>{n(available)}</div>
-          <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginTop: 4 }}>= ₹{n(available * (cfg.POINT_VALUE_INR || 1))}</div>
+          <div style={{ fontSize: 24, fontWeight: 600, color: "#0F6E56", lineHeight: 1.1 }}>{n(redeemable)}</div>
+          <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginTop: 4 }}>
+            = ₹{n(redeemable * (cfg.POINT_VALUE_INR || 1))}{lockedByFee ? ` · ${n(available - redeemable)} more unlock with the platform fee` : ""}
+          </div>
         </div>
         <div style={{ background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: 10, padding: "14px 16px" }}>
           <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginBottom: 6 }}>Lifetime confirmed</div>
@@ -301,16 +306,16 @@ export default function RewardsTab() {
               {(cfg.DENOMINATIONS || []).map((d) => (
                 <button
                   key={d}
-                  disabled={busy || d > available}
+                  disabled={busy || d > redeemable}
                   onClick={() => { setFirstName(data.storedKyc?.firstName || ""); setLastName(data.storedKyc?.lastName || ""); setAddress(data.storedKyc?.address || ""); setEmail(data.storedKyc?.email || ""); setPendingDenom(d); setNotice(null); }}
-                  style={{ background: d <= available ? "#854F0B" : "none", color: d <= available ? "#fff" : "var(--color-text-tertiary)", border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "7px 14px", fontSize: 12, fontWeight: 500, cursor: d <= available ? "pointer" : "default", opacity: busy ? 0.5 : 1 }}
+                  style={{ background: d <= redeemable ? "#854F0B" : "none", color: d <= redeemable ? "#fff" : "var(--color-text-tertiary)", border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "7px 14px", fontSize: 12, fontWeight: 500, cursor: d <= redeemable ? "pointer" : "default", opacity: busy ? 0.5 : 1 }}
                 >
                   ₹{n(d)}
                 </button>
               ))}
             </div>
             <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginTop: 8 }}>
-              Vouchers come in fixed denominations; the points equivalent is deducted from your available balance.
+              Vouchers come in fixed denominations; the points equivalent is deducted from your available balance. A voucher unlocks once the ₹{feeInr} platform fee has been paid for each {blockSize}-point block it uses.
             </div>
           </>
         ) : (

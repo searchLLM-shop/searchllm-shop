@@ -99,11 +99,15 @@ export async function POST(req) {
 
       const summary = await getRewardsSummary(userId);
       if (!summary.isMember) return Response.json({ error: "Join the programme first." }, { status: 400 });
-      // No plan check (2026-08-25: no plans exist) — requestRedemption's
-      // own balance check is sufficient, since earning can never cross an
-      // unpaid block boundary in the first place.
+      // requestRedemption enforces both the balance and the paid platform fee
+      // in one statement; the message below only explains which one failed.
       const ok = await requestRedemption(userId, points, voucherType, kyc);
-      if (!ok) return Response.json({ error: "Not enough available points for that voucher." }, { status: 400 });
+      if (!ok) {
+        const error = summary.available >= points && summary.redeemable < points
+          ? `Pay the ₹${LOYALTY.PLATFORM_FEE_INR} platform fee for each ${LOYALTY.POINTS_BLOCK_SIZE}-point block this voucher uses, then redeem.`
+          : "Not enough available points for that voucher.";
+        return Response.json({ error }, { status: 400 });
+      }
       // Separate, explicit, unchecked-by-default opt-in — never implied
       // by redeeming itself. See schema.sql's marketing_consent comment
       // for why this has to be its own specific consent, not folded
