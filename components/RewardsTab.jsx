@@ -19,6 +19,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useUser } from "@clerk/nextjs";
 import PhoneSignInButton from "@/components/PhoneSignInButton";
 import { LOYALTY } from "@/lib/constants";
+import { INDIA_STATES } from "@/lib/indiaStates";
 
 const n = (v) => Number(v || 0).toLocaleString();
 
@@ -108,6 +109,7 @@ export default function RewardsTab() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [address, setAddress] = useState("");
+  const [stateCode, setStateCode] = useState("");
   const [email, setEmail] = useState("");
   // Unchecked by default, always — this is a separate, specific opt-in
   // for promotional email, never implied by redeeming itself. See
@@ -313,7 +315,7 @@ export default function RewardsTab() {
                 <button
                   key={d}
                   disabled={busy || d > redeemable}
-                  onClick={() => { setFirstName(data.storedKyc?.firstName || ""); setLastName(data.storedKyc?.lastName || ""); setAddress(data.storedKyc?.address || ""); setEmail(data.storedKyc?.email || ""); setPendingDenom(d); setNotice(null); }}
+                  onClick={() => { setFirstName(data.storedKyc?.firstName || ""); setLastName(data.storedKyc?.lastName || ""); setAddress(data.storedKyc?.address || ""); setStateCode(data.storedKyc?.stateCode || ""); setEmail(data.storedKyc?.email || ""); setPendingDenom(d); setNotice(null); }}
                   style={{ background: d <= redeemable ? "#854F0B" : "none", color: d <= redeemable ? "#fff" : "var(--color-text-tertiary)", border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "7px 14px", fontSize: 12, fontWeight: 500, cursor: d <= redeemable ? "pointer" : "default", opacity: busy ? 0.5 : 1 }}
                 >
                   {d <= redeemable ? `Redeem ₹${n(d)}` : `₹${n(d)}`}
@@ -371,11 +373,23 @@ export default function RewardsTab() {
               <div style={{ gridColumn: "1 / -1" }}>
                 <div style={{ fontSize: 10, color: "var(--color-text-tertiary)", marginBottom: 3 }}>Address for delivery</div>
                 <input
-                  placeholder="Flat, street, city, state, PIN code"
+                  placeholder="Flat, street, city, PIN code"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   style={{ width: "100%", boxSizing: "border-box", border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "7px 9px", fontSize: 12, background: "none", color: "var(--color-text-primary)" }}
                 />
+              </div>
+              <div style={{ gridColumn: "1 / -1" }}>
+                <div style={{ fontSize: 10, color: "var(--color-text-tertiary)", marginBottom: 3 }}>State or union territory</div>
+                <select
+                  aria-label="State or union territory"
+                  value={stateCode}
+                  onChange={(e) => setStateCode(e.target.value)}
+                  style={{ width: "100%", boxSizing: "border-box", border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "7px 9px", fontSize: 12, background: "none", color: "var(--color-text-primary)" }}
+                >
+                  <option value="">Select the state</option>
+                  {INDIA_STATES.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
+                </select>
               </div>
             </div>
             {!accountPhone && (
@@ -399,10 +413,10 @@ export default function RewardsTab() {
             </label>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <button
-                disabled={busy || !accountKycComplete || !emailValid || !address.trim()}
+                disabled={busy || !accountKycComplete || !emailValid || !address.trim() || !stateCode}
                 onClick={async () => {
                   await act(
-                    { action: "redeem", voucherType, points: pendingDenom, firstName, lastName, email, address, kycConfirmed: true, marketingEmailConsent },
+                    { action: "redeem", voucherType, points: pendingDenom, firstName, lastName, email, address, stateCode, kycConfirmed: true, marketingEmailConsent },
                     "Redemption requested — your voucher code will appear below once issued (usually within 2 working days)."
                   );
                   setPendingDenom(null);

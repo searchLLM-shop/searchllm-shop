@@ -55,6 +55,7 @@ export async function GET(req) {
         mobile: r.kyc_mobile || "",
         email: r.kyc_email || "",
         address: r.kyc_address || "",
+        state: r.kyc_state || "",
         kyc_confirmed_at: r.kyc_confirmed_at ? new Date(r.kyc_confirmed_at).toISOString() : "",
         user_id: r.user_id,
       }))

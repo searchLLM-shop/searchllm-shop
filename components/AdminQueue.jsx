@@ -350,7 +350,7 @@ export default function AdminQueue() {
           const term = redemptionSearch.trim().toLowerCase();
           const visible = term
             ? redemptions.filter((r) =>
-                [r.kyc_first_name, r.kyc_last_name, r.kyc_mobile, r.kyc_email, r.kyc_address, r.voucher_type, r.status, r.voucher_code, r.user_id]
+                [r.kyc_first_name, r.kyc_last_name, r.kyc_mobile, r.kyc_email, r.kyc_address, r.kyc_state, r.voucher_type, r.status, r.voucher_code, r.user_id]
                   .some((f) => f && String(f).toLowerCase().includes(term))
               )
             : redemptions.filter((r) => r.status === "requested");
@@ -439,7 +439,7 @@ export default function AdminQueue() {
                     requirement (2026-08-25) — flagged rather than hidden. */}
                 <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginTop: 4, lineHeight: 1.6 }}>
                   {r.kyc_first_name ? (
-                    <>KYC: <strong style={{ color: "var(--color-text-secondary)" }}>{r.kyc_first_name} {r.kyc_last_name}</strong> · {r.kyc_mobile} · {r.kyc_email} · {r.kyc_address}</>
+                    <>KYC: <strong style={{ color: "var(--color-text-secondary)" }}>{r.kyc_first_name} {r.kyc_last_name}</strong> · {r.kyc_mobile} · {r.kyc_email} · {r.kyc_address}{r.kyc_state ? `, ${r.kyc_state}` : ""}</>
                   ) : (
                     <span style={{ color: "#D85A30" }}>No KYC on file for this redemption (predates the RBI KYC requirement) — contact the member before issuing.</span>
                   )}

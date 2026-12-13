@@ -11,6 +11,7 @@ import { auth } from "@clerk/nextjs/server";
 import { joinLoyalty, getRewardsSummary, requestRedemption, claimGuestDayPoints, getDecryptedPhoneForUser, setEmailMarketingConsentIn } from "@/lib/db";
 import { getOrCreateGuestId } from "@/lib/guestId";
 import { LOYALTY } from "@/lib/constants";
+import { stateName } from "@/lib/indiaStates";
 
 export const maxDuration = 15;
 
@@ -80,6 +81,7 @@ export async function POST(req) {
         mobile: rawMobile.replace(/\D/g, "").slice(-10),
         email: String(body.email || "").trim().slice(0, 200),
         address: String(body.address || "").trim().slice(0, 400),
+        stateCode: String(body.stateCode || "").trim(),
       };
       if (!kyc.firstName || !kyc.lastName) {
         return Response.json({ error: "Enter your first and last name." }, { status: 400 });
@@ -92,6 +94,9 @@ export async function POST(req) {
       }
       if (!kyc.address) {
         return Response.json({ error: "Enter the address this voucher should be issued against." }, { status: 400 });
+      }
+      if (!stateName(kyc.stateCode)) {
+        return Response.json({ error: "Select the state for this address." }, { status: 400 });
       }
       if (body.kycConfirmed !== true) {
         return Response.json({ error: "Please confirm your details before redeeming — required for gift voucher issuance in India." }, { status: 400 });

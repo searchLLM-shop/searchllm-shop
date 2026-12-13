@@ -664,6 +664,9 @@ ALTER TABLE redemptions ADD COLUMN IF NOT EXISTS kyc_mobile TEXT;
 ALTER TABLE redemptions ADD COLUMN IF NOT EXISTS kyc_email TEXT;
 ALTER TABLE redemptions ADD COLUMN IF NOT EXISTS kyc_address TEXT;
 ALTER TABLE redemptions ADD COLUMN IF NOT EXISTS kyc_confirmed_at TIMESTAMPTZ;
+-- State for the redemption address, encrypted (2026-12-13).
+ALTER TABLE redemptions ADD COLUMN IF NOT EXISTS kyc_state TEXT;
+ALTER TABLE loyalty_members ADD COLUMN IF NOT EXISTS kyc_state TEXT;
 
 -- KYC name split into first/last (2026-08-25) — the RBI KYC step now
 -- collects these as two fields rather than one free-text name. kyc_name
