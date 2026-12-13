@@ -280,9 +280,9 @@ export default function RewardsTab() {
         </div>
         <div style={{ fontSize: 12, color: "var(--color-text-secondary)", lineHeight: 1.7 }}>
           {data.atCeiling
-            ? <>You&apos;ve earned {n(data.totalPoints)} points — that&apos;s the cap for this block. <strong>Pay the ₹{feeInr} platform fee (inclusive of GST) and avail your complimentary voucher</strong> for it, then earning carries on toward {n(data.ceiling + blockSize)}.</>
+            ? <>You&apos;ve earned {n(data.totalPoints)} points — that&apos;s the cap for this block, and <strong>no more points are added until the fee is paid</strong>. You can keep researching as usual. <strong>Pay the ₹{feeInr} platform fee (inclusive of GST) and avail your complimentary voucher</strong> for it, then earning carries on toward {n(data.ceiling + blockSize)}.</>
             : <>{n(data.totalPoints)} of {n(data.ceiling)} points — once you reach {n(data.ceiling)}, pay the ₹{feeInr} platform fee to avail your complimentary voucher for that block, and earning resumes.</>}
-          <div style={{ marginTop: 8 }}>
+          {data.atCeiling && <div style={{ marginTop: 8 }}>
             <button
               onClick={payPlatformFee}
               disabled={payingFee}
@@ -293,8 +293,8 @@ export default function RewardsTab() {
             <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginTop: 6 }}>
               You&apos;ll confirm your name, address and state first, for your GST invoice.
             </div>
-          </div>
-          <VoucherShowcase caption="What your points can become the moment you pay:" />
+          </div>}
+          <VoucherShowcase caption="What your points can become:" />
         </div>
       </div>
 
@@ -453,7 +453,7 @@ export default function RewardsTab() {
             {data.ledger.map((e, i) => (
               <div key={i} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 12px", fontSize: 12, borderTop: i === 0 ? "none" : "0.5px solid var(--color-border-tertiary)" }}>
                 <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {e.source === "search" ? (e.note?.startsWith("guest day claim") ? "Guest day points (claimed on signup)" : "Search pick") : e.source === "click" ? `Link click${e.product ? ` · ${e.product.slice(0, 40)}` : ""}` : (e.product || "Purchase")}{e.source === "purchase" && e.brand ? ` · ${e.brand}` : ""}
+                  {e.source === "search" ? (e.note?.startsWith("guest day claim") ? "Guest day points (claimed on signup)" : "Search pick") : e.source === "adjustment" ? "Adjustment" : e.source === "click" ? `Link click${e.product ? ` · ${e.product.slice(0, 40)}` : ""}` : (e.product || "Purchase")}{e.source === "purchase" && e.brand ? ` · ${e.brand}` : ""}
                 </span>
                 <span style={{ fontWeight: 600, color: e.status === "confirmed" ? "#0F6E56" : e.status === "reversed" ? "#A03530" : "var(--color-text-secondary)" }}>
                   {e.status === "reversed" ? "—" : `+${n(Math.floor(e.points))}`}

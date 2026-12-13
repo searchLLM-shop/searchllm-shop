@@ -1106,15 +1106,15 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
           {/* Points earned message — the retention loop made visible. Guests
               see the day-expiring figure with the signup nudge; users see
               earned-this-pick and today's running total. */}
-          {result.rewards && (
+          {result.rewards && (result.rewards.kind !== "user" || result.rewards.earned > 0 || result.rewards.atCeiling) && (
             <div style={{ fontSize: 12, color: "#854F0B", background: "#FDF8EF", border: "0.5px solid #EADFC8", borderRadius: 8, padding: "8px 12px", margin: "10px 0" }}>
               {result.rewards.kind === "user" ? (
-                result.rewards.earned > 0 ? (
+                !result.rewards.atCeiling ? (
                   <>✨ You earned <strong>{result.rewards.earned} points</strong> for this pick — {result.rewards.todayTotal} today. Clicking a recommended product link earns {LOYALTY.POINTS.CLICK} more. <a href="/points" style={{ color: "#854F0B", textDecoration: "underline" }}>How points work</a></>
                 ) : (
                   <div>
                     <div style={{ marginBottom: 8, lineHeight: 1.6 }}>
-                      🎉 <strong>You&apos;ve reached {LOYALTY.POINTS_BLOCK_SIZE} points!</strong> Pay the ₹{LOYALTY.PLATFORM_FEE_INR} platform fee (inclusive of GST) and avail your complimentary gift voucher, then start earning your next {LOYALTY.POINTS_BLOCK_SIZE}. Researching stays free either way — this only pauses new points. <a href="/points" style={{ color: "#854F0B", textDecoration: "underline" }}>How points work</a>
+                      🎉 <strong>You&apos;ve reached {result.rewards.ceiling} points!</strong> No more points are added until the fee is paid. Pay the ₹{LOYALTY.PLATFORM_FEE_INR} platform fee (inclusive of GST) and avail your complimentary gift voucher, then start earning your next {LOYALTY.POINTS_BLOCK_SIZE}. Researching stays free either way. <a href="/points" style={{ color: "#854F0B", textDecoration: "underline" }}>How points work</a>
                     </div>
                     <button
                       onClick={handlePayPlatformFee}

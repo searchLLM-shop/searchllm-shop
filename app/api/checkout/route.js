@@ -14,7 +14,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { LOYALTY } from "@/lib/constants";
 import { validateBilling } from "@/lib/billing";
-import { saveBillingDetails, getDecryptedPhonesForUsers } from "@/lib/db";
+import { saveBillingDetails, getDecryptedPhonesForUsers, getPointsBlockStatus } from "@/lib/db";
 
 // Every payment goes through the billing details step: a POST without them
 // (the "Pay" buttons) is answered with the page that collects them, and that
@@ -39,6 +39,15 @@ export async function POST(req) {
     return Response.json(
       { error: "Payments not configured", detail: `Missing in Vercel: ${missing.join(", ")}` },
       { status: 500 }
+    );
+  }
+
+  // The fee falls due when a 250-point block is full, not before.
+  const block = await getPointsBlockStatus(userId);
+  if (!block.atCeiling) {
+    return Response.json(
+      { error: `No platform fee is due yet. It is asked once you reach ${block.ceiling} points.` },
+      { status: 400 }
     );
   }
 
