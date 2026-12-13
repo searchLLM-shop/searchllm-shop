@@ -290,6 +290,9 @@ export default function RewardsTab() {
             >
               {payingFee ? "Redirecting…" : `Pay ₹${feeInr} (incl GST) & avail your gift voucher`}
             </button>
+            <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginTop: 6 }}>
+              You&apos;ll confirm your name, address and state first, for your GST invoice.
+            </div>
           </div>
           <VoucherShowcase caption="What your points can become the moment you pay:" />
         </div>
@@ -321,7 +324,7 @@ export default function RewardsTab() {
         ) : (
           <div>
             <div style={{ fontSize: 12, color: "var(--color-text-secondary)", lineHeight: 1.7, marginBottom: 10 }}>
-              This ₹{n(pendingDenom)} {voucherType} voucher will be issued to the mobile on your account, plus the name, email and address you confirm below — required every time by the RBI&apos;s rules for gift vouchers in India.
+              Who is this ₹{n(pendingDenom)} {voucherType} voucher for? Enter your own details, or those of the person you&apos;re gifting it to — name, email and address are required every time by the RBI&apos;s rules for gift vouchers in India. The mobile stays your account&apos;s. The code appears on this page once issued, so if it&apos;s a gift, pass it on to them. These details don&apos;t change your tax invoice.
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 8, marginBottom: 10 }}>
               {/* Mobile stays a locked, filled box — it's the account's own

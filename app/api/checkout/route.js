@@ -13,8 +13,13 @@
 
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { LOYALTY } from "@/lib/constants";
+import { validateBilling } from "@/lib/billing";
+import { saveBillingDetails, getDecryptedPhonesForUsers } from "@/lib/db";
 
-export async function POST() {
+// Every payment goes through the billing details step: a POST without them
+// (the "Pay" buttons) is answered with the page that collects them, and that
+// page POSTs them back here to get the Razorpay link.
+export async function POST(req) {
   const { userId } = await auth();
   if (!userId) {
     return Response.json({ error: "Sign in required" }, { status: 401 });
@@ -35,6 +40,20 @@ export async function POST() {
       { error: "Payments not configured", detail: `Missing in Vercel: ${missing.join(", ")}` },
       { status: 500 }
     );
+  }
+
+  const body = await req.json().catch(() => null);
+  if (!body?.billing) return Response.json({ url: "/billing" });
+
+  const checked = validateBilling(body.billing);
+  if (!checked.ok) return Response.json({ error: checked.error }, { status: 400 });
+  try {
+    // The mobile is the account's own verified number, never client-typed.
+    const phones = await getDecryptedPhonesForUsers([userId]);
+    await saveBillingDetails(userId, { ...checked.details, mobile: phones.get(userId) || null });
+  } catch (err) {
+    console.error("Saving billing details failed:", err.message);
+    return Response.json({ error: "Could not save your billing details. You have not been charged." }, { status: 500 });
   }
 
   const user = await currentUser();

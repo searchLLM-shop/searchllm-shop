@@ -883,6 +883,16 @@ CREATE TABLE IF NOT EXISTS payment_documents (
 );
 CREATE INDEX IF NOT EXISTS idx_payment_documents_user ON payment_documents (user_id, issued_at DESC);
 ALTER TABLE payment_documents ENABLE ROW LEVEL SECURITY;
+-- Customer name and address as printed on the invoice, encrypted (2026-12-13).
+ALTER TABLE payment_documents ADD COLUMN IF NOT EXISTS recipient_enc TEXT;
+
+-- Billing details collected before each platform-fee payment, encrypted.
+CREATE TABLE IF NOT EXISTS billing_details (
+  user_id TEXT PRIMARY KEY,
+  details_enc TEXT NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE billing_details ENABLE ROW LEVEL SECURITY;
 
 -- =========================================================================
 -- Testimonials (2026-10-18): a signed-in member can leave ONE rating (1-5) and

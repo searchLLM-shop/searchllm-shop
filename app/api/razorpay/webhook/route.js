@@ -15,7 +15,7 @@
 // events to — payment_link.paid is now the only event this needs.)
 
 import { createHmac, timingSafeEqual } from "crypto";
-import { payPlatformFeeBlock, recordPaymentDocument } from "@/lib/db";
+import { payPlatformFeeBlock, recordPaymentDocument, getBillingDetails } from "@/lib/db";
 import { LOYALTY } from "@/lib/constants";
 import { supplierConfig, splitInclusive, financialYear } from "@/lib/gst";
 
@@ -67,7 +67,17 @@ export async function POST(req) {
             const paidAt = pay?.created_at ? new Date(pay.created_at * 1000) : new Date();
             const fy = financialYear(paidAt).short;
             const docType = cfg.registered ? "tax_invoice" : "receipt";
-            const split = cfg.registered ? splitInclusive(amountPaise, cfg.rate) : null;
+            // Billing details were saved at checkout. Without them (a link
+            // created before that step existed) the supply is treated as in
+            // the supplier's own state.
+            const billing = await getBillingDetails(userId).catch((err) => {
+              console.error("Billing details unavailable:", err.message);
+              return null;
+            });
+            const placeOfSupply = billing?.stateCode || cfg.stateCode;
+            const split = cfg.registered
+              ? splitInclusive(amountPaise, cfg.rate, { interState: placeOfSupply !== cfg.stateCode })
+              : null;
             await recordPaymentDocument({
               userId,
               paymentId,
@@ -83,9 +93,8 @@ export async function POST(req) {
               gstRate: cfg.registered ? cfg.rate : null,
               supplierGstin: cfg.gstin,
               sac: cfg.registered ? cfg.sac : null,
-              // Recipient location isn't collected at payment (phone-only
-              // sign-in), so place of supply defaults to the supplier's.
-              placeOfSupply: cfg.registered ? cfg.stateCode : null,
+              placeOfSupply: cfg.registered ? placeOfSupply : null,
+              recipient: billing,
               description: `SearchLLM platform fee — unlock ${LOYALTY.POINTS_BLOCK_SIZE} points`,
               paidAt,
             });

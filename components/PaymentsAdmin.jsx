@@ -147,10 +147,10 @@ export default function PaymentsAdmin() {
                     <tr key={d.id}>
                       <td style={cell}>{d.docNumber} <span style={{ color: "var(--color-text-tertiary)" }}>({d.docType === "tax_invoice" ? "tax invoice" : "receipt"})</span></td>
                       <td style={cell}>{istDate(d.paidAt)}</td>
-                      <td style={cell}>{d.phone || <span style={{ color: "var(--color-text-tertiary)" }} title={d.userId}>{d.userId.slice(0, 14)}…</span>}</td>
+                      <td style={cell}>{d.recipient && <div>{d.recipient.firstName} {d.recipient.lastName}</div>}{d.phone || <span style={{ color: "var(--color-text-tertiary)" }} title={d.userId}>{d.userId.slice(0, 14)}…</span>}</td>
                       <td style={{ ...cell, textAlign: "right", fontWeight: 600 }}>{inr(d.amountPaise)}</td>
                       <td style={{ ...cell, textAlign: "right" }}>{inr(d.taxablePaise)}</td>
-                      <td style={{ ...cell, textAlign: "right" }}>{d.cgstPaise != null ? inr((d.cgstPaise || 0) + (d.sgstPaise || 0) + (d.igstPaise || 0)) : "—"}</td>
+                      <td style={{ ...cell, textAlign: "right" }}>{d.cgstPaise != null ? inr((d.cgstPaise || 0) + (d.sgstPaise || 0) + (d.igstPaise || 0)) : "—"}{d.igstPaise > 0 ? " IGST" : ""}</td>
                       <td style={cell}><code>{d.paymentId}</code></td>
                       <td style={cell}><a href={`/api/admin/payments/${d.id}/pdf`} style={{ color: "#0F6E56", textDecoration: "underline" }}>Download</a></td>
                     </tr>

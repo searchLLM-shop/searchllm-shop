@@ -15,6 +15,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { isAdminUser } from "@/lib/isAdmin";
 import { listAllPaymentDocuments, getDecryptedPhonesForUsers } from "@/lib/db";
 import { fetchRazorpayPayments, reconcile } from "@/lib/razorpayRecon";
+import { stateName } from "@/lib/indiaStates";
 
 export const maxDuration = 60;
 
@@ -44,7 +45,7 @@ export async function GET(req) {
     const rows = documents.map((d) => ({ ...d, phone: phones.get(d.userId) || null }));
 
     if (params.get("format") === "csv") {
-      const header = ["document_number", "type", "payment_id", "paid_at_ist", "amount_inr", "taxable_inr", "cgst_inr", "sgst_inr", "igst_inr", "gst_rate", "mobile", "user_id", "description"];
+      const header = ["document_number", "type", "payment_id", "paid_at_ist", "amount_inr", "taxable_inr", "cgst_inr", "sgst_inr", "igst_inr", "gst_rate", "mobile", "user_id", "description", "customer_name", "customer_address", "pincode", "state_code", "state"];
       const lines = [header.join(",")].concat(
         rows.map((r) =>
           [
@@ -52,6 +53,8 @@ export async function GET(req) {
             new Date(new Date(r.paidAt).getTime() + IST_OFFSET_MS).toISOString().replace("T", " ").slice(0, 19),
             rupees(r.amountPaise), rupees(r.taxablePaise), rupees(r.cgstPaise), rupees(r.sgstPaise), rupees(r.igstPaise),
             r.gstRate, r.phone, r.userId, r.description,
+            r.recipient ? `${r.recipient.firstName} ${r.recipient.lastName}` : "",
+            r.recipient?.address, r.recipient?.pincode, r.placeOfSupply, stateName(r.placeOfSupply),
           ].map(csvCell).join(",")
         )
       );
