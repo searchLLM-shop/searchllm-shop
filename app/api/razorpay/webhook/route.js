@@ -3,7 +3,9 @@
 // The ONLY place a platform-fee payment actually unlocks a points block —
 // verified against Razorpay's HMAC signature so a user can't fake a
 // payment by visiting a success URL. Configure in the Razorpay dashboard:
-//   Settings -> Webhooks -> Add:  https://searchllm.shop/api/razorpay/webhook
+//   Settings -> Webhooks -> Add:  https://www.searchllm.shop/api/razorpay/webhook
+//   (with "www": the bare domain answers with a redirect, which Razorpay
+//   counts as a failed delivery)
 //   Subscribe to: payment_link.paid
 // and set the same secret in RAZORPAY_WEBHOOK_SECRET.
 //
