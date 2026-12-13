@@ -12,6 +12,7 @@ export default function BillingForm({ initial, mobile, fee }) {
     lastName: initial?.lastName || "",
     email: initial?.email || "",
     address: initial?.address || "",
+    city: initial?.city || "",
     pincode: initial?.pincode || "",
     stateCode: initial?.stateCode || "",
   });
@@ -53,7 +54,8 @@ export default function BillingForm({ initial, mobile, fee }) {
         <div style={{ ...input, background: "#f3f3f3" }}>{mobile || "Not available"}</div>
       </div>
       {field("email", "Email", { type: "email", autoComplete: "email", maxLength: 120 })}
-      {field("address", "Address", { autoComplete: "street-address", maxLength: 200, placeholder: "Flat, street, city" })}
+      {field("address", "Address", { autoComplete: "street-address", minLength: 10, maxLength: 200, placeholder: "Flat or house, building, street, area" })}
+      {field("city", "City", { autoComplete: "address-level2", minLength: 2, maxLength: 60 })}
       {field("pincode", "PIN code", { inputMode: "numeric", autoComplete: "postal-code", maxLength: 6, pattern: "[1-9][0-9]{5}" })}
       <div style={{ marginBottom: 16 }}>
         <label style={label} htmlFor="stateCode">State or union territory</label>

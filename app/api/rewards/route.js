@@ -11,7 +11,7 @@ import { auth } from "@clerk/nextjs/server";
 import { joinLoyalty, getRewardsSummary, requestRedemption, claimGuestDayPoints, getDecryptedPhoneForUser, setEmailMarketingConsentIn } from "@/lib/db";
 import { getOrCreateGuestId } from "@/lib/guestId";
 import { LOYALTY } from "@/lib/constants";
-import { stateName } from "@/lib/indiaStates";
+import { addressProblems, composeAddress } from "@/lib/address";
 
 export const maxDuration = 15;
 
@@ -80,7 +80,9 @@ export async function POST(req) {
         lastName: String(body.lastName || "").trim().slice(0, 80),
         mobile: rawMobile.replace(/\D/g, "").slice(-10),
         email: String(body.email || "").trim().slice(0, 200),
-        address: String(body.address || "").trim().slice(0, 400),
+        address: String(body.address || "").trim().slice(0, 300),
+        city: String(body.city || "").trim().slice(0, 60),
+        pincode: String(body.pincode || "").trim().slice(0, 6),
         stateCode: String(body.stateCode || "").trim(),
       };
       if (!kyc.firstName || !kyc.lastName) {
@@ -92,12 +94,11 @@ export async function POST(req) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(kyc.email)) {
         return Response.json({ error: "Enter a valid email address." }, { status: 400 });
       }
-      if (!kyc.address) {
-        return Response.json({ error: "Enter the address this voucher should be issued against." }, { status: 400 });
+      const problems = addressProblems(kyc);
+      if (problems.length) {
+        return Response.json({ error: `Please enter the ${problems.join(", ")} for this voucher.` }, { status: 400 });
       }
-      if (!stateName(kyc.stateCode)) {
-        return Response.json({ error: "Select the state for this address." }, { status: 400 });
-      }
+      kyc.address = composeAddress(kyc);
       if (body.kycConfirmed !== true) {
         return Response.json({ error: "Please confirm your details before redeeming — required for gift voucher issuance in India." }, { status: 400 });
       }

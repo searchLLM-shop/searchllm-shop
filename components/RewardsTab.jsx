@@ -20,6 +20,7 @@ import { useUser } from "@clerk/nextjs";
 import PhoneSignInButton from "@/components/PhoneSignInButton";
 import { LOYALTY } from "@/lib/constants";
 import { INDIA_STATES } from "@/lib/indiaStates";
+import { addressProblems, splitAddress } from "@/lib/address";
 
 const n = (v) => Number(v || 0).toLocaleString();
 
@@ -110,6 +111,8 @@ export default function RewardsTab() {
   const [lastName, setLastName] = useState("");
   const [address, setAddress] = useState("");
   const [stateCode, setStateCode] = useState("");
+  const [city, setCity] = useState("");
+  const [pincode, setPincode] = useState("");
   const [email, setEmail] = useState("");
   // Unchecked by default, always — this is a separate, specific opt-in
   // for promotional email, never implied by redeeming itself. See
@@ -123,6 +126,14 @@ export default function RewardsTab() {
 
   const accountKycComplete = Boolean(firstName.trim() && lastName.trim() && accountPhone);
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  // Everything still needed before a voucher can be requested; the server
+  // checks the same things.
+  const missing = [
+    !firstName.trim() && "first name",
+    !lastName.trim() && "last name",
+    !emailValid && "valid email",
+    ...addressProblems({ address, city, pincode, stateCode }),
+  ].filter(Boolean);
 
   const load = useCallback(async () => {
     if (!isSignedIn) { setLoading(false); return; }
@@ -315,7 +326,7 @@ export default function RewardsTab() {
                 <button
                   key={d}
                   disabled={busy || d > redeemable}
-                  onClick={() => { setFirstName(data.storedKyc?.firstName || ""); setLastName(data.storedKyc?.lastName || ""); setAddress(data.storedKyc?.address || ""); setStateCode(data.storedKyc?.stateCode || ""); setEmail(data.storedKyc?.email || ""); setPendingDenom(d); setNotice(null); }}
+                  onClick={() => { setFirstName(data.storedKyc?.firstName || ""); setLastName(data.storedKyc?.lastName || ""); const saved = splitAddress(data.storedKyc?.address); setAddress(saved.address); setCity(saved.city); setPincode(saved.pincode); setStateCode(data.storedKyc?.stateCode || ""); setEmail(data.storedKyc?.email || ""); setPendingDenom(d); setNotice(null); }}
                   style={{ background: d <= redeemable ? "#854F0B" : "none", color: d <= redeemable ? "#fff" : "var(--color-text-tertiary)", border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "7px 14px", fontSize: 12, fontWeight: 500, cursor: d <= redeemable ? "pointer" : "default", opacity: busy ? 0.5 : 1 }}
                 >
                   {d <= redeemable ? `Redeem ₹${n(d)}` : `₹${n(d)}`}
@@ -373,11 +384,19 @@ export default function RewardsTab() {
               <div style={{ gridColumn: "1 / -1" }}>
                 <div style={{ fontSize: 10, color: "var(--color-text-tertiary)", marginBottom: 3 }}>Address for delivery</div>
                 <input
-                  placeholder="Flat, street, city, PIN code"
+                  placeholder="Flat or house, building, street, area"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   style={{ width: "100%", boxSizing: "border-box", border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "7px 9px", fontSize: 12, background: "none", color: "var(--color-text-primary)" }}
                 />
+              </div>
+              <div>
+                <div style={{ fontSize: 10, color: "var(--color-text-tertiary)", marginBottom: 3 }}>City</div>
+                <input aria-label="City" placeholder="City" value={city} onChange={(e) => setCity(e.target.value)} style={{ width: "100%", boxSizing: "border-box", border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "7px 9px", fontSize: 12, background: "none", color: "var(--color-text-primary)" }} />
+              </div>
+              <div>
+                <div style={{ fontSize: 10, color: "var(--color-text-tertiary)", marginBottom: 3 }}>PIN code</div>
+                <input aria-label="PIN code" placeholder="6 digits" inputMode="numeric" maxLength={6} value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))} style={{ width: "100%", boxSizing: "border-box", border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "7px 9px", fontSize: 12, background: "none", color: "var(--color-text-primary)" }} />
               </div>
               <div style={{ gridColumn: "1 / -1" }}>
                 <div style={{ fontSize: 10, color: "var(--color-text-tertiary)", marginBottom: 3 }}>State or union territory</div>
@@ -411,17 +430,22 @@ export default function RewardsTab() {
               />
               <span>Also send me promotional offers and platform updates by email. Optional — turn this off any time in the Privacy tab.</span>
             </label>
+            {missing.length > 0 && (
+              <div style={{ fontSize: 11, color: "#854F0B", marginBottom: 8, lineHeight: 1.6 }}>
+                Still needed: {missing.join(", ")}.
+              </div>
+            )}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <button
-                disabled={busy || !accountKycComplete || !emailValid || !address.trim() || !stateCode}
+                disabled={busy || !accountKycComplete || missing.length > 0}
                 onClick={async () => {
                   await act(
-                    { action: "redeem", voucherType, points: pendingDenom, firstName, lastName, email, address, stateCode, kycConfirmed: true, marketingEmailConsent },
+                    { action: "redeem", voucherType, points: pendingDenom, firstName, lastName, email, address, city, pincode, stateCode, kycConfirmed: true, marketingEmailConsent },
                     "Redemption requested — your voucher code will appear below once issued (usually within 2 working days)."
                   );
                   setPendingDenom(null);
                 }}
-                style={{ background: "#0F6E56", color: "#fff", border: "none", borderRadius: 6, padding: "7px 16px", fontSize: 12, fontWeight: 500, cursor: "pointer", opacity: busy ? 0.5 : 1 }}
+                style={{ background: "#0F6E56", color: "#fff", border: "none", borderRadius: 6, padding: "7px 16px", fontSize: 12, fontWeight: 500, cursor: missing.length ? "default" : "pointer", opacity: busy || missing.length ? 0.5 : 1 }}
               >
                 Confirm & redeem
               </button>
