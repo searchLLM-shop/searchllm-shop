@@ -40,10 +40,8 @@ function VoucherShowcase({ caption }) {
           </div>
         ))}
       </div>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
-        {LOYALTY.DENOMINATIONS.map((d) => (
-          <span key={d} style={{ border: "0.5px solid var(--color-border-secondary)", borderRadius: 12, padding: "3px 11px", fontSize: 12, fontWeight: 500, color: "var(--color-text-secondary)" }}>₹{d.toLocaleString()}</span>
-        ))}
+      <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginTop: 10 }}>
+        Voucher values: {LOYALTY.DENOMINATIONS.map((d) => `₹${d.toLocaleString()}`).join(", ")}.
       </div>
     </div>
   );
@@ -294,7 +292,7 @@ export default function RewardsTab() {
               You&apos;ll confirm your name, address and state first, for your GST invoice.
             </div>
           </div>}
-          <VoucherShowcase caption="What your points can become:" />
+          {redeemable < (cfg.DENOMINATIONS?.[0] || blockSize) && <VoucherShowcase caption="What your points can become:" />}
         </div>
       </div>
 
@@ -302,6 +300,11 @@ export default function RewardsTab() {
         <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8 }}>Redeem points</div>
         {pendingDenom == null ? (
           <>
+            {redeemable >= (cfg.DENOMINATIONS?.[0] || blockSize) && (
+              <div style={{ fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 8 }}>
+                You can redeem a voucher now: pick a brand, then press <strong>Redeem</strong>.
+              </div>
+            )}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <select value={voucherType} onChange={(e) => setVoucherType(e.target.value)} style={{ border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "6px 8px", fontSize: 12, background: "none", color: "var(--color-text-primary)" }}>
                 {(cfg.VOUCHER_CATALOG || []).map((v) => <option key={v.brand} value={v.brand}>{v.brand} · {v.category}</option>)}
@@ -313,7 +316,7 @@ export default function RewardsTab() {
                   onClick={() => { setFirstName(data.storedKyc?.firstName || ""); setLastName(data.storedKyc?.lastName || ""); setAddress(data.storedKyc?.address || ""); setEmail(data.storedKyc?.email || ""); setPendingDenom(d); setNotice(null); }}
                   style={{ background: d <= redeemable ? "#854F0B" : "none", color: d <= redeemable ? "#fff" : "var(--color-text-tertiary)", border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "7px 14px", fontSize: 12, fontWeight: 500, cursor: d <= redeemable ? "pointer" : "default", opacity: busy ? 0.5 : 1 }}
                 >
-                  ₹{n(d)}
+                  {d <= redeemable ? `Redeem ₹${n(d)}` : `₹${n(d)}`}
                 </button>
               ))}
             </div>
