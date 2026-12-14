@@ -43,6 +43,7 @@ export async function GET() {
       ceiling: snapshot.ceiling,
       atCeiling: snapshot.atCeiling,
       platformFeeInr: LOYALTY.PLATFORM_FEE_INR,
+      voucherReady: snapshot.voucherReady,
     };
   } else {
     let guestToday = 0;

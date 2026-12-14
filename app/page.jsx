@@ -165,6 +165,15 @@ export default function Home() {
   // internal tab (products/queries/etc.) since that audience still wants
   // a tab strip; it just isn't rendered until showAdminConsole is true.
   const [showAccountDrawer, setShowAccountDrawer] = useState(false);
+  // The issued-voucher notice stays until the member opens or closes it.
+  const [seenVoucherId, setSeenVoucherId] = useState(null);
+  useEffect(() => {
+    try { setSeenVoucherId(Number(window.localStorage.getItem("sllm_voucher_seen")) || null); } catch {}
+  }, []);
+  function markVoucherSeen(id) {
+    setSeenVoucherId(id);
+    try { window.localStorage.setItem("sllm_voucher_seen", String(id)); } catch {}
+  }
   const [drawerTab, setDrawerTab] = useState("saved");
   const [showAdminConsole, setShowAdminConsole] = useState(false);
   // Bumped on every logo click, passed to ResearchTab as `key` below — the
@@ -475,6 +484,27 @@ export default function Home() {
               by clicking into a profile section. No plan tier (2026-08-25):
               every account follows the same flat rule, so this is the same
               banner for everyone, always. */}
+          {usage?.points?.kind === "user" && usage.points.voucherReady && usage.points.voucherReady.id !== seenVoucherId && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", background: "#EEF7F3", border: "1px solid #BFDED1", borderRadius: 12, padding: "12px 16px", marginBottom: 14 }}>
+              <div style={{ fontSize: 13, color: "#0F6E56", lineHeight: 1.6 }}>
+                🎁 <strong>Your ₹{Number(usage.points.voucherReady.points).toLocaleString()} {usage.points.voucherReady.voucherType} voucher is ready.</strong> The voucher code is in the Rewards section of your profile, under Redemptions.
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  onClick={() => { markVoucherSeen(usage.points.voucherReady.id); setDrawerTab("rewards"); setShowAccountDrawer(true); }}
+                  style={{ background: "#0F6E56", border: "none", borderRadius: 6, padding: "7px 16px", cursor: "pointer", fontSize: 12, color: "#fff", fontWeight: 500, whiteSpace: "nowrap" }}
+                >
+                  View voucher code
+                </button>
+                <button
+                  onClick={() => markVoucherSeen(usage.points.voucherReady.id)}
+                  style={{ background: "none", border: "1px solid #BFDED1", borderRadius: 6, padding: "7px 12px", cursor: "pointer", fontSize: 12, color: "#0F6E56" }}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
           {usage?.points?.kind === "user" && usage.points.atCeiling && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", background: "#FDF8EF", border: "1px solid #EADFC8", borderRadius: 12, padding: "12px 16px", marginBottom: 14 }}>
               <div style={{ fontSize: 13, color: "#854F0B", lineHeight: 1.6 }}>

@@ -441,7 +441,7 @@ export default function RewardsTab() {
                 onClick={async () => {
                   await act(
                     { action: "redeem", voucherType, points: pendingDenom, firstName, lastName, email, address, city, pincode, stateCode, kycConfirmed: true, marketingEmailConsent },
-                    "Redemption requested — your voucher code will appear below once issued (usually within 2 working days)."
+                    "Redemption requested. Once issued (usually within 2 working days), your voucher code will be in the Rewards section of your profile, under Redemptions. It is not sent by SMS or email."
                   );
                   setPendingDenom(null);
                 }}
@@ -464,7 +464,10 @@ export default function RewardsTab() {
 
       {data.redemptions.length > 0 && (
         <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 8 }}>Redemptions</div>
+          <div style={{ fontSize: 13, fontWeight: 500, marginBottom: 4 }}>Redemptions</div>
+          <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginBottom: 8, lineHeight: 1.6 }}>
+            Your voucher code appears here, in the Rewards section of your profile, once it is issued. It is not sent by SMS or email.
+          </div>
           <div style={{ border: "0.5px solid var(--color-border-tertiary)", borderRadius: 10, overflow: "hidden" }}>
             {data.redemptions.map((r) => (
               <div key={r.id} style={{ display: "flex", gap: 10, alignItems: "center", padding: "8px 12px", fontSize: 12, borderTop: "0.5px solid var(--color-border-tertiary)" }}>
