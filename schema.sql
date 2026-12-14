@@ -944,3 +944,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_shopping_list_listing ON shopping_list_item
 CREATE UNIQUE INDEX IF NOT EXISTS uq_shopping_list_term ON shopping_list_items (identity, lower(qc_term)) WHERE listing_id IS NULL AND qc_term IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_shopping_list_identity ON shopping_list_items (identity, created_at DESC);
 ALTER TABLE shopping_list_items ENABLE ROW LEVEL SECURITY;
+
+-- SMS follow-ups to new members: one row per member per message (day2, day7).
+CREATE TABLE IF NOT EXISTS sms_followups (
+  clerk_user_id TEXT NOT NULL,
+  stage TEXT NOT NULL,
+  status TEXT NOT NULL,              -- sending | sent | failed | unknown
+  detail TEXT,
+  sent_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (clerk_user_id, stage)
+);
+ALTER TABLE sms_followups ENABLE ROW LEVEL SECURITY;
