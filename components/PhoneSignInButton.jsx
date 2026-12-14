@@ -41,6 +41,7 @@ function PhoneAuthModal({ onClose }) {
   const [step, setStep] = useState("phone"); // "phone" | "otp"
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
+  const [smsOptIn, setSmsOptIn] = useState(false); // unticked unless they tick it
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -73,7 +74,7 @@ function PhoneAuthModal({ onClose }) {
       const resp = await fetch("/api/auth/verify-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, code }),
+        body: JSON.stringify({ phone, code, smsOptIn }),
       });
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || "Incorrect code.");
@@ -127,6 +128,10 @@ function PhoneAuthModal({ onClose }) {
               autoFocus
               required
             />
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, color: "#6B7280", marginTop: 12, lineHeight: 1.5, cursor: "pointer" }}>
+              <input type="checkbox" checked={smsOptIn} onChange={(e) => setSmsOptIn(e.target.checked)} style={{ marginTop: 2 }} />
+              <span>Send me offers and reminders by SMS. Optional. <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a></span>
+            </label>
             <button type="submit" disabled={busy} style={{ ...primaryButtonStyle, opacity: busy ? 0.6 : 1 }}>
               {busy ? "Sending…" : "Send code"}
             </button>

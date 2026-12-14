@@ -817,6 +817,8 @@ CREATE TABLE IF NOT EXISTS marketing_consent (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE marketing_consent ENABLE ROW LEVEL SECURITY;
+-- When the member was asked about SMS, whatever they answered (2026-12-14).
+ALTER TABLE marketing_consent ADD COLUMN IF NOT EXISTS sms_asked_at TIMESTAMPTZ;
 
 -- Qwikcilver's own UAT feedback (2026-09-30): manually re-checking Order
 -- Status from the partner testing console (app/api/partner/qwikcilver-uat)

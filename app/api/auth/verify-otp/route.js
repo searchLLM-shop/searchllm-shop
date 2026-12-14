@@ -8,6 +8,7 @@
 // phone number.
 
 import { verifyOtpAndSignIn } from "@/lib/phoneAuth";
+import { setSmsMarketingConsent, markSmsAsked } from "@/lib/db";
 
 export async function POST(req) {
   let body;
@@ -18,5 +19,13 @@ export async function POST(req) {
 
   const result = await verifyOtpAndSignIn(phone, code);
   if (!result.ok) return Response.json({ error: result.reason }, { status: 400 });
+  // Recorded only now, once the code has proved the number is theirs. An
+  // unticked box never withdraws consent an existing member gave before.
+  try {
+    if (body?.smsOptIn === true) await setSmsMarketingConsent(result.clerkUserId, true);
+    else if (result.isNew) await markSmsAsked(result.clerkUserId);
+  } catch (err) {
+    console.error("Recording SMS choice failed:", err.message); // never block sign-in
+  }
   return Response.json({ ok: true, signInToken: result.signInToken });
 }
