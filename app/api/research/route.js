@@ -6,7 +6,7 @@
 // the real approved-listings table instead of in-memory React state.
 
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { findCandidateListings, findStrictCandidates, insertMicrosite, getAndIncrementUsage, getUsageToday, reserveSlug } from "@/lib/db";
+import { findCandidateListings, findStrictCandidates, insertMicrosite, setMicrositeBody, getAndIncrementUsage, getUsageToday, reserveSlug } from "@/lib/db";
 import { isAdminUser } from "@/lib/isAdmin";
 import { checkQuery, mentionsMinors } from "@/lib/contentFilter";
 import { slugify } from "@/lib/slug";
@@ -17,6 +17,7 @@ import { findTopMatchingListings, buildClientListingPayload, extractQueryTerms, 
 import { creditSearchPoints, getGuestDayPoints, hasPaymentCredit, hashIp, recordAndCheckIp, checkAndConsumeQuota, refundQuota } from "@/lib/db";
 import { issueRetryTicket, verifyRetryTicket } from "@/lib/retryTicket";
 import { waitUntil } from "@vercel/functions";
+import { worthExpanding, writeAnswerPage } from "@/lib/answerPage";
 import { refreshPickPrice } from "@/lib/livePrice";
 import { quickCommercePayload } from "@/lib/quickCommerce";
 
@@ -1056,7 +1057,7 @@ export async function POST(req) {
           // used for recordEvent/recordSearchQuery above. Bonus: a write
           // hiccup here (sitemap/analytics bookkeeping) can no longer fail
           // the whole request.
-          insertMicrosite({
+          const pageJob = insertMicrosite({
             title: parsed.micrositeTitle,
             summary: parsed.micrositeSummary,
             taskType,
@@ -1098,7 +1099,27 @@ export async function POST(req) {
             // value): a missing signal is "unknown, don't block", never a
             // silent failure.
             popularityLevel,
-          }).catch((err) => console.error("insertMicrosite failed:", err.message));
+          })
+            // The shopper's answer is short on purpose. For answers that could
+            // earn a public page, write the fuller page text now, after the
+            // response has gone out (waitUntil), from the same evidence.
+            .then(async (micrositeId) => {
+              if (!micrositeId || !worthExpanding({ slug, searchUsed, taskType, popularityLevel })) return;
+              const longBody = await writeAnswerPage({
+                topic: publicTopic,
+                headline: parsed.headline,
+                reasoning: parsed.reasoning,
+                whoFor: parsed.whoItsFor,
+                whoSkip: parsed.whoShouldSkip,
+                alternatives: parsed.alternatives,
+                pick: chosenMatch,
+                searchContext,
+                language,
+              });
+              if (longBody) await setMicrositeBody(micrositeId, longBody);
+            })
+            .catch((err) => console.error("insertMicrosite/answer page failed:", err.message));
+          waitUntil(pageJob);
 
           // See pickShopLinks/priceSearchJob above — already resolved by
           // now (needed well before this point, to build the model's own

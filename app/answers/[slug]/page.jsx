@@ -77,7 +77,7 @@ export default async function AnswerPage({ params }) {
       <div style={{ background: "var(--color-background-secondary)", border: "1.5px solid #0F6E5644", borderRadius: 12, padding: "18px 20px", marginBottom: 16 }}>
         <div style={{ fontSize: 10, fontWeight: 500, color: "#0F6E56", letterSpacing: "0.05em", textTransform: "uppercase", marginBottom: 8 }}>Our pick</div>
         <h2 style={{ fontSize: 17, fontWeight: 500, lineHeight: 1.4, margin: "0 0 12px" }}>{a.headline}</h2>
-        {a.body && <p style={{ fontSize: 14, lineHeight: 1.75, color: "var(--color-text-secondary)", margin: "0 0 14px" }}>{a.body}</p>}
+        {a.body && a.body.split(/\n{2,}/).map((para, i) => <p key={i} style={{ fontSize: 14, lineHeight: 1.75, color: "var(--color-text-secondary)", margin: "0 0 14px" }}>{para}</p>)}
         {a.who_for && <p style={{ fontSize: 13, color: "var(--color-text-secondary)", margin: "0 0 5px" }}><strong style={{ color: "var(--color-text-primary)", fontWeight: 500 }}>Good for:</strong> {a.who_for}</p>}
         {a.who_skip && <p style={{ fontSize: 13, color: "var(--color-text-secondary)", margin: 0 }}><strong style={{ color: "var(--color-text-primary)", fontWeight: 500 }}>Skip if:</strong> {a.who_skip}</p>}
       </div>
