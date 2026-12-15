@@ -82,6 +82,8 @@ export default function AnswersAdmin() {
               /answers/{a.slug}
               {a.country ? ` · ${a.country}` : ""}
               {a.created_at ? ` · ${new Date(a.created_at).toLocaleDateString()}` : ""}
+              {` · ${[a.headline, a.body, a.who_for, a.who_skip].filter(Boolean).join(" ").split(/\s+/).filter(Boolean).length} words`}
+              {a.page_note ? ` · ${a.page_note}` : ""}
             </div>
 
             {expanded === a.id && (

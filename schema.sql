@@ -955,3 +955,5 @@ CREATE TABLE IF NOT EXISTS sms_followups (
   PRIMARY KEY (clerk_user_id, stage)
 );
 ALTER TABLE sms_followups ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE microsites ADD COLUMN IF NOT EXISTS page_note TEXT;  -- what happened when the long page text was attempted

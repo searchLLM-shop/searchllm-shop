@@ -6,7 +6,7 @@
 // the real approved-listings table instead of in-memory React state.
 
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { findCandidateListings, findStrictCandidates, insertMicrosite, setMicrositeBody, getAndIncrementUsage, getUsageToday, reserveSlug } from "@/lib/db";
+import { findCandidateListings, findStrictCandidates, insertMicrosite, setMicrositeBody, setMicrositePageNote, getAndIncrementUsage, getUsageToday, reserveSlug } from "@/lib/db";
 import { isAdminUser } from "@/lib/isAdmin";
 import { checkQuery, mentionsMinors } from "@/lib/contentFilter";
 import { slugify } from "@/lib/slug";
@@ -17,7 +17,7 @@ import { findTopMatchingListings, buildClientListingPayload, extractQueryTerms, 
 import { creditSearchPoints, getGuestDayPoints, hasPaymentCredit, hashIp, recordAndCheckIp, checkAndConsumeQuota, refundQuota } from "@/lib/db";
 import { issueRetryTicket, verifyRetryTicket } from "@/lib/retryTicket";
 import { waitUntil } from "@vercel/functions";
-import { worthExpanding, writeAnswerPage } from "@/lib/answerPage";
+import { skipReason, writeAnswerPage } from "@/lib/answerPage";
 import { refreshPickPrice } from "@/lib/livePrice";
 import { quickCommercePayload } from "@/lib/quickCommerce";
 
@@ -1104,8 +1104,13 @@ export async function POST(req) {
             // earn a public page, write the fuller page text now, after the
             // response has gone out (waitUntil), from the same evidence.
             .then(async (micrositeId) => {
-              if (!micrositeId || !worthExpanding({ slug, searchUsed, taskType, popularityLevel })) return;
-              const longBody = await writeAnswerPage({
+              if (!micrositeId) return;
+              const skipped = skipReason({ slug, searchUsed, taskType, popularityLevel });
+              if (skipped) {
+                await setMicrositePageNote(micrositeId, `Long page not attempted: ${skipped}`);
+                return;
+              }
+              const { body: longBody, note } = await writeAnswerPage({
                 topic: publicTopic,
                 headline: parsed.headline,
                 reasoning: parsed.reasoning,
@@ -1117,6 +1122,7 @@ export async function POST(req) {
                 language,
               });
               if (longBody) await setMicrositeBody(micrositeId, longBody);
+              await setMicrositePageNote(micrositeId, note);
             })
             .catch((err) => console.error("insertMicrosite/answer page failed:", err.message));
           waitUntil(pageJob);
