@@ -129,7 +129,7 @@ export default function ReportsPanel() {
             </button>
           ))}
           <button onClick={load} style={{ background: "none", border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "4px 10px", fontSize: 11, cursor: "pointer", color: "var(--color-text-secondary)" }}>
-            Refresh
+            {loading ? "Updating…" : "Refresh"}
           </button>
           {/* A plain link, not a fetch: the browser handles the download and
               the admin session cookie rides along automatically. */}
@@ -141,8 +141,8 @@ export default function ReportsPanel() {
 
       <Section title="Audience">
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
-          <Stat label="Total visitors" value={n(t.total_visitors)} sub="unique, all time" />
-          <Stat label="Registered users" value={n(t.registered_users)} />
+          <Stat label="Total visitors" value={n(t.total_visitors)} sub="unique, in this period" />
+          <Stat label="Registered users" value={n(t.registered_users)} sub="all time" />
           <Stat label="Active today" value={n(a.dau)} sub="ran at least one search" />
           <Stat label="Active this week" value={n(a.wau)} />
           <Stat label="Active this month" value={n(a.mau)} sub="MAU" />
