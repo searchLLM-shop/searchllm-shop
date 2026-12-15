@@ -22,6 +22,7 @@ import ReferralsAdmin from "@/components/ReferralsAdmin";
 import PrivacyRequestsAdmin from "@/components/PrivacyRequestsAdmin";
 import PaymentsAdmin from "@/components/PaymentsAdmin";
 import SmsFollowupsAdmin from "@/components/SmsFollowupsAdmin";
+import RegisteredUsersAdmin from "@/components/RegisteredUsersAdmin";
 import TestimonialsAdmin from "@/components/TestimonialsAdmin";
 import TestimonialForm from "@/components/TestimonialForm";
 import ShoppingList from "@/components/ShoppingList";
@@ -451,13 +452,13 @@ export default function Home() {
       {showAdminConsole ? (
         <>
           <div className="sllm-tabs" style={{ display: "flex", borderBottom: "0.5px solid var(--color-border-tertiary)", padding: "0 24px", background: "#fff" }}>
-            {["admin", "products", "queries", "performance", "vcommission-purchases", "referrals-admin", "privacy-requests", "payments", "sms-followups", "testimonials", "answers", "reports", ...(SHOW_ADVERTISERS ? ["advertisers", "advertise"] : []), ...(SHOW_BRANDS_FORM ? ["brands"] : [])].map((tabKey) => (
+            {["admin", "products", "queries", "performance", "vcommission-purchases", "referrals-admin", "privacy-requests", "payments", "sms-followups", "registered-users", "testimonials", "answers", "reports", ...(SHOW_ADVERTISERS ? ["advertisers", "advertise"] : []), ...(SHOW_BRANDS_FORM ? ["brands"] : [])].map((tabKey) => (
               <button
                 key={tabKey}
                 onClick={() => setActiveTab(tabKey)}
                 style={{ padding: "10px 14px", border: "none", background: "none", cursor: "pointer", fontSize: 13, fontWeight: activeTab === tabKey ? 500 : 400, color: activeTab === tabKey ? "#0F6E56" : "var(--color-text-secondary)", borderBottom: `2px solid ${activeTab === tabKey ? "#0F6E56" : "transparent"}` }}
               >
-                {tabKey === "admin" ? "Review queue" : tabKey === "brands" ? "For brands" : tabKey === "advertise" ? "Advertise" : tabKey === "vcommission-purchases" ? "vCommission purchases" : tabKey === "referrals-admin" ? "Referrals" : tabKey === "privacy-requests" ? "Privacy requests" : tabKey === "payments" ? "Platform fee payments" : tabKey === "sms-followups" ? "SMS follow-ups" : tabKey === "testimonials" ? "Testimonials" : tabKey}
+                {tabKey === "admin" ? "Review queue" : tabKey === "brands" ? "For brands" : tabKey === "advertise" ? "Advertise" : tabKey === "vcommission-purchases" ? "vCommission purchases" : tabKey === "referrals-admin" ? "Referrals" : tabKey === "privacy-requests" ? "Privacy requests" : tabKey === "payments" ? "Platform fee payments" : tabKey === "sms-followups" ? "SMS follow-ups" : tabKey === "registered-users" ? "Registered users" : tabKey === "testimonials" ? "Testimonials" : tabKey}
               </button>
             ))}
           </div>
@@ -474,6 +475,7 @@ export default function Home() {
             {activeTab === "privacy-requests" && <PrivacyRequestsAdmin />}
             {activeTab === "payments" && <PaymentsAdmin />}
             {activeTab === "sms-followups" && <SmsFollowupsAdmin />}
+            {activeTab === "registered-users" && <RegisteredUsersAdmin />}
             {activeTab === "testimonials" && <TestimonialsAdmin />}
             {activeTab === "answers" && <AnswersAdmin />}
             {activeTab === "reports" && <ReportsPanel />}
