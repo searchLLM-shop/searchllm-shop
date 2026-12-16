@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { trackEvent } from "@/lib/track";
+import { trackEvent, logStep, trackMetaSearch } from "@/lib/track";
 import { LOYALTY } from "@/lib/constants";
 import { t } from "@/lib/i18n";
 import TrendingStrip from "./TrendingStrip";
@@ -434,6 +434,8 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
         setRetryInfo(null);
         const { type: _finalType, ...data } = finalData;
         setResult({ query: enrichedQuery, ...data, alternatives: data.alternatives || [], id: Date.now() });
+        logStep("search_answered");
+        try { localStorage.setItem("sllm_searched", "1"); } catch { /* storage unavailable */ }
         onSearchComplete?.();
         trackEvent("search_completed", {
           matched_inventory: Boolean(data.matchedListing),
@@ -540,16 +542,22 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
   // research call — see app/api/clarify/route.js, which sits outside the
   // quota gate for exactly this reason.
   const handleSearch = useCallback(
-    async (q) => {
+    async (q, { direct = false } = {}) => {
       const searchQ = (q || query).trim();
       if (!searchQ) return;
       if (maxSearches !== -1 && searchCount >= maxSearches) return;
+      logStep("search_submitted");
+      trackMetaSearch();
 
       // Image searches skip clarification entirely: phrasing a good question
       // would need vision identification run a second time (a full model
       // call, see lib/visionSearch.js), which isn't worth it for what's
       // already a fairly specific search.
-      if (attachment?.data) {
+      // Also straight to the answer: a tapped example (direct), and a
+      // visitor's first search, so nothing stands between them and a result.
+      let firstSearch = false;
+      try { firstSearch = !localStorage.getItem("sllm_searched"); } catch { /* storage unavailable */ }
+      if (attachment?.data || direct || firstSearch) {
         runResearch(searchQ, []);
         return;
       }
@@ -719,6 +727,9 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
           {processing ? "Researching…" : "Search"}
         </button>
       </div>
+      <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", textAlign: "center", marginTop: -8, marginBottom: 14 }}>
+        By searching you agree to our <a href="/terms" target="_blank" style={{ color: "#0F6E56" }}>Terms</a> and <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a>.
+      </div>
       {/* Search-block summary strip: every completed pick from earlier in
           this visit (searchBlock, populated by archiveAndClearResult).
           Read-only for now, not clickable-to-revisit — see the "goes along
@@ -743,7 +754,7 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
           {CHIP_EXAMPLES.map((ex) => (
             <button
               key={ex}
-              onClick={() => setQuery(ex)}
+              onClick={() => { setQuery(ex); handleSearch(ex, { direct: true }); }}
               className="sllm-example-chip"
               style={{ background: "none", border: "0.5px solid var(--color-border-tertiary)", borderRadius: 14, padding: "5px 11px", fontSize: 12, color: "var(--color-text-tertiary)", cursor: "pointer", maxWidth: "100%", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
             >
@@ -753,7 +764,7 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
         </div>
       )}
 
-      {showIdle && <TrendingStrip onPick={setQuery} />}
+      {showIdle && <TrendingStrip onPick={(cat) => { setQuery(cat); handleSearch(cat, { direct: true }); }} />}
 
       {errorMsg && (
         <div style={{ background: "#D85A3011", border: "1px solid #D85A3044", borderRadius: 9, padding: "10px 14px", marginBottom: 14, fontSize: 12, color: "#D85A30" }}>

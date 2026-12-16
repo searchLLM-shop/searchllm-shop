@@ -17,6 +17,8 @@ import { recordEvent } from "@/lib/db";
 // just an install that was never opened again.
 const ALLOWED = new Set([
   "visit",
+  "search_submitted",
+  "search_answered",
   "affiliate_click",
   "qc_shown",
   "pwa_installed",

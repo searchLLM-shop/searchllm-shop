@@ -135,6 +135,9 @@ function PhoneAuthModal({ onClose }) {
             <button type="submit" disabled={busy} style={{ ...primaryButtonStyle, opacity: busy ? 0.6 : 1 }}>
               {busy ? "Sending…" : "Send code"}
             </button>
+            <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 8, textAlign: "center" }}>
+              By continuing you agree to our <a href="/terms" target="_blank" style={{ color: "#0F6E56" }}>Terms</a> and <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a>.
+            </div>
           </form>
         ) : (
           <form onSubmit={verifyOtp}>

@@ -149,6 +149,16 @@ export default function ReportsPanel() {
         </div>
       </Section>
 
+      <Section title="Search funnel" note="Visitors by where they came from, how many pressed Search and how many got an answer. Counted from 16 December 2026.">
+        <div className="sllm-scroll-x" style={{ border: "0.5px solid var(--color-border-tertiary)", borderRadius: 10, overflow: "hidden" }}>
+          {[["Source", "Visitors", "Searched", "Got an answer"], ...(data.funnel || []).map((f) => [f.source, n(f.visitors), n(f.searched), n(f.answered)])].map((row, i) => (
+            <div key={i} style={{ display: "grid", gridTemplateColumns: "1fr 80px 80px 100px", gap: 8, padding: "8px 12px", fontSize: i === 0 ? 10 : 12, textTransform: i === 0 ? "uppercase" : "none", color: i === 0 ? "var(--color-text-tertiary)" : "inherit", borderTop: i === 0 ? "none" : "0.5px solid var(--color-border-tertiary)" }}>
+              {row.map((c, j) => <span key={j} style={{ textAlign: j ? "right" : "left" }}>{c}</span>)}
+            </div>
+          ))}
+        </div>
+      </Section>
+
       <Section title="Engagement and revenue" note="Click rate is the number that matters commercially — searches that led someone to a partner product.">
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 10 }}>
           <Stat label="Total searches" value={n(searches)} />

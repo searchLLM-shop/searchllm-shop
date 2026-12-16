@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from "react";
 import SmsOptInPrompt from "@/components/SmsOptInPrompt";
 import { useUser, SignOutButton } from "@clerk/nextjs";
 import PhoneSignInButton from "@/components/PhoneSignInButton";
-import ConsentGate from "@/components/ConsentGate";
 import ResearchTab from "@/components/ResearchTab";
 import BrandForm from "@/components/BrandForm";
 import AdminQueue from "@/components/AdminQueue";
@@ -32,12 +31,6 @@ import ReferralsTab from "@/components/ReferralsTab";
 import PrivacyTab from "@/components/PrivacyTab";
 import InstallApp from "@/components/InstallApp";
 import { trackEvent } from "@/lib/track";
-
-// Bump this whenever the Privacy Policy or Terms of Use changes materially
-// — it invalidates stored consent and forces the gate to show again, which
-// is what the Privacy Policy promises ("30 days' notice before any
-// material change") in spirit, applied to first-party UX.
-const CONSENT_VERSION = "2026-09-shop-v8";
 
 // Tells the client whether to show the admin tab. This is a soft check for
 // UI purposes only — the real enforcement happens server-side in every
@@ -74,7 +67,7 @@ function useIsAdminClientHint() {
 }
 
 export default function Home() {
-  const [consented, setConsented] = useState(null); // null = not yet checked
+  const [mounted, setMounted] = useState(false); // render only in the browser
   const [activeTab, setActiveTab] = useState("admin"); // admin console's internal tab only, post-redesign
   const [savedPicks, setSavedPicks] = useState([]);
   const [expandedPick, setExpandedPick] = useState(null);
@@ -224,35 +217,10 @@ export default function Home() {
   const { isSignedIn, user } = useUser();
   const isAdminHint = useIsAdminClientHint();
 
-  // Check for prior consent once, on mount. Stored client-side only —
-  // this is a UX convenience (don't re-show the gate every visit), not a
-  // legal record. The Privacy Policy / Terms text itself is the source of
-  // truth for what was agreed to, and re-shows automatically if its
-  // version changes (see CONSENT_VERSION below).
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem("sllm_consent_version");
-      setConsented(stored === CONSENT_VERSION);
-    } catch (e) {
-      // localStorage unavailable (e.g. some privacy modes) — fail safe by
-      // showing the consent gate rather than crashing.
-      setConsented(false);
-    }
-  }, []);
-
-  function handleAccept() {
-    // Funnel measurement for the gate, sent to the dataLayer only — GA4
-    // picks it up via GTM, so "landed → accepted → searched" is visible
-    // without spending a database operation on every new session.
-    trackEvent("consent_accepted", {});
-    try {
-      localStorage.setItem("sllm_consent_version", CONSENT_VERSION);
-    } catch (e) {
-      // Non-fatal — consent still applies for this session even if it
-      // can't be remembered for next time.
-    }
-    setConsented(true);
-  }
+  // No accept screen (2026-12-16): visitors arriving from ads left without
+  // seeing the product. The Terms and Privacy notice sits under the search box
+  // and on the sign-in form instead.
+  useEffect(() => { setMounted(true); }, []);
 
   const loadUsage = useCallback(async () => {
     try {
@@ -264,8 +232,8 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (consented) loadUsage();
-  }, [consented, isSignedIn, loadUsage]);
+    if (mounted) loadUsage();
+  }, [mounted, isSignedIn, loadUsage]);
 
   // Referral confirmation (2026-09-12) — fire-and-forget, once per signed-in
   // load, NOT gated on ever opening the Referrals tab: a referred friend
@@ -274,9 +242,9 @@ export default function Home() {
   // server-side check is a no-op once already processed (or if there was
   // never a referral cookie to begin with); see app/api/referrals/route.js.
   useEffect(() => {
-    if (!consented || !isSignedIn) return;
+    if (!mounted || !isSignedIn) return;
     fetch("/api/referrals", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "confirm" }) }).catch(() => {});
-  }, [consented, isSignedIn]);
+  }, [mounted, isSignedIn]);
 
   // Pays the flat platform fee to unlock the current 250-point block —
   // the only payment this app takes (2026-08-25: no more Plus plan).
@@ -299,18 +267,8 @@ export default function Home() {
     }
   }
 
-  if (consented === null) {
-    // Briefly loading prior-consent state from localStorage — avoid a
-    // flash of the consent gate for returning users.
+  if (!mounted) {
     return <div className="sllm-canvas" style={{ minHeight: "100vh" }} />;
-  }
-
-  if (!consented) {
-    return (
-      <div className="sllm-canvas" style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-        <ConsentGate locale={locale} onAccept={handleAccept} />
-      </div>
-    );
   }
 
   const limit = usage?.limit ?? 8;

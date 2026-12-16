@@ -36,8 +36,9 @@ export const viewport = {
 
 // Meta Pixel ID for the Facebook/Instagram campaign (2026-11-20). The ID is
 // public by design (it appears in every page's source). Disclosed in the
-// Privacy Policy's section on tag tooling: it only tells Meta that an ad click
-// led to a visit, and no query text or identifiers are ever sent from our code.
+// Privacy Policy's section on tag tooling: it tells Meta that a visit happened
+// and that a search was made, and no query text or identifiers are ever sent
+// from our code.
 const META_PIXEL_ID = "2473902933018957";
 
 export default function RootLayout({ children }) {
