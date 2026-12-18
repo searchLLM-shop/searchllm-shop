@@ -10,6 +10,7 @@ import { findCandidateListings, findStrictCandidates, insertMicrosite, setMicros
 import { isAdminUser } from "@/lib/isAdmin";
 import { checkQuery, mentionsMinors } from "@/lib/contentFilter";
 import { slugify } from "@/lib/slug";
+import { searchAccessError } from "@/lib/searchAccess";
 import { languageForModel, resolveLocale } from "@/lib/i18n";
 import { recordEvent, recordSearchQuery } from "@/lib/db";
 import { identifyProductFromImage } from "@/lib/visionSearch";
@@ -163,6 +164,11 @@ export async function POST(req) {
       : [];
 
     const { userId } = await auth();
+
+    // Searching needs an account with a recorded DPDP consent (2026-12-18).
+    // The page asks first; this is the check that cannot be skipped.
+    const accessError = await searchAccessError();
+    if (accessError) return accessError;
 
     // --- Real quota check, backed by the database, scoped per identity ---
     const identity = userId || (await getOrCreateGuestId());

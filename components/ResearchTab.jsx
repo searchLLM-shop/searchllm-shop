@@ -5,6 +5,9 @@ import { trackEvent, logStep, trackMetaSearch } from "@/lib/track";
 import { LOYALTY } from "@/lib/constants";
 import { t } from "@/lib/i18n";
 import TrendingStrip from "./TrendingStrip";
+import { useUser } from "@clerk/nextjs";
+import { PhoneAuthModal } from "./PhoneSignInButton";
+import ConsentModal from "./ConsentModal";
 import QuickCommerceRow from "./QuickCommerceRow";
 import AddToListButton from "./AddToListButton";
 
@@ -107,6 +110,22 @@ function extractStreamingFields(rawText) {
 export default function ResearchTab({ maxSearches, searchCount, onSearchComplete, onSavePick, isAdmin, savedQueries = [], saveNotice, locale = "en" }) {
   const tr = t(locale);
   const [query, setQuery] = useState("");
+  // Searching needs an account and a recorded DPDP consent (2026-12-18). The
+  // server enforces it; these only decide which form to show.
+  const { isLoaded: authLoaded, isSignedIn } = useUser();
+  const [consentOk, setConsentOk] = useState(null); // null = not checked yet
+  const [authOpen, setAuthOpen] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
+  useEffect(() => {
+    if (!authLoaded) return;
+    if (!isSignedIn) { setConsentOk(null); return; }
+    let stale = false;
+    fetch("/api/consent")
+      .then((r) => r.json())
+      .then((j) => { if (!stale) setConsentOk(j?.consented === true); })
+      .catch(() => { if (!stale) setConsentOk(false); });
+    return () => { stale = true; };
+  }, [authLoaded, isSignedIn]);
   const [payingFee, setPayingFee] = useState(false);
   // Same one-off platform-fee checkout every other "pay" button in the app
   // uses (RewardsTab, the homepage banner) — kept local here rather than
@@ -320,8 +339,20 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
         });
         touch();
 
-        if (resp.status === 403) {
+        if (resp.status === 401 || resp.status === 403) {
           const g = await resp.json().catch(() => null);
+          if (g?.requireSignIn || g?.requireConsent) {
+            // Asked for an account or a consent the server does not have: show the
+            // right form and keep the search to run once it is done.
+            clearTimeout(idleTimer);
+            clearTimeout(totalTimer);
+            clearInterval(stepTimer);
+            try { sessionStorage.setItem("sllm_pending_search", JSON.stringify({ q: searchQ, t: Date.now() })); } catch { /* storage unavailable */ }
+            setStep(-1);
+            setProcessing(false);
+            if (g.requireSignIn) setAuthOpen(true); else { setConsentOk(false); setConsentOpen(true); }
+            return;
+          }
           if (g?.gate === "search") {
             setGate(g);
             clearTimeout(idleTimer);
@@ -547,6 +578,19 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
       if (!searchQ) return;
       if (maxSearches !== -1 && searchCount >= maxSearches) return;
       logStep("search_submitted");
+      if (!authLoaded) return;
+      // Account and consent first. The search is kept and runs by itself as
+      // soon as they are done (see the effect below).
+      let consented = consentOk;
+      if (isSignedIn && consented === null) {
+        try { consented = (await (await fetch("/api/consent")).json())?.consented === true; } catch { consented = false; }
+        setConsentOk(consented);
+      }
+      if (!isSignedIn || !consented) {
+        try { sessionStorage.setItem("sllm_pending_search", JSON.stringify({ q: searchQ, t: Date.now() })); } catch { /* storage unavailable */ }
+        if (!isSignedIn) { logStep("signup_prompted"); setAuthOpen(true); } else setConsentOpen(true);
+        return;
+      }
       trackMetaSearch();
 
       // Image searches skip clarification entirely: phrasing a good question
@@ -571,8 +615,23 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
       setClarifyCurrent(null);
       await fetchClarifyStep(searchQ, []);
     },
-    [query, attachment, searchCount, maxSearches, fetchClarifyStep, runResearch, archiveAndClearResult]
+    [query, attachment, searchCount, maxSearches, fetchClarifyStep, runResearch, archiveAndClearResult, authLoaded, isSignedIn, consentOk]
   );
+
+  // Runs the search a visitor asked for before they were asked to register.
+  useEffect(() => {
+    if (!authLoaded || !isSignedIn || consentOk !== true) return;
+    let pending = null;
+    try {
+      pending = JSON.parse(sessionStorage.getItem("sllm_pending_search") || "null");
+      sessionStorage.removeItem("sllm_pending_search");
+    } catch { /* storage unavailable */ }
+    if (pending?.q && Date.now() - (pending.t || 0) < 15 * 60 * 1000) {
+      setQuery(pending.q);
+      handleSearch(pending.q, { direct: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoaded, isSignedIn, consentOk]);
 
   // Commits an answer to the current question and immediately asks the
   // engine for the next round — no separate "Continue" step. Takes the
@@ -613,6 +672,19 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
 
   return (
     <div>
+      {authOpen && (
+        <PhoneAuthModal
+          title="Create your free account to search"
+          onClose={() => setAuthOpen(false)}
+          onSignedIn={() => setConsentOk(true)}
+        />
+      )}
+      {consentOpen && (
+        <ConsentModal
+          onClose={() => setConsentOpen(false)}
+          onAccepted={() => { setConsentOk(true); setConsentOpen(false); }}
+        />
+      )}
       {showIdle && (
         // Reserved height (2026-08-20): the two manifesto statements wrap to
         // different numbers of lines, especially on narrow screens (variant
@@ -727,9 +799,11 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
           {processing ? "Researching…" : "Search"}
         </button>
       </div>
-      <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", textAlign: "center", marginTop: -8, marginBottom: 14 }}>
-        By searching you agree to our <a href="/terms" target="_blank" style={{ color: "#0F6E56" }}>Terms</a> and <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a>.
-      </div>
+      {authLoaded && !isSignedIn && (
+        <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", textAlign: "center", marginTop: -8, marginBottom: 14 }}>
+          Free. You'll create an account with your mobile number the first time you search.
+        </div>
+      )}
       {/* Search-block summary strip: every completed pick from earlier in
           this visit (searchBlock, populated by archiveAndClearResult).
           Read-only for now, not clickable-to-revisit — see the "goes along

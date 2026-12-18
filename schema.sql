@@ -957,3 +957,21 @@ CREATE TABLE IF NOT EXISTS sms_followups (
 ALTER TABLE sms_followups ENABLE ROW LEVEL SECURITY;
 
 ALTER TABLE microsites ADD COLUMN IF NOT EXISTS page_note TEXT;  -- what happened when the long page text was attempted
+
+-- =========================================================================
+-- DPDP consent record (2026-12-18). One row per member per consent version,
+-- written when they register (or, for older members, the first time they are
+-- asked). It is the evidence of what was agreed to and when. Created lazily by
+-- lib/db.js as well, so deploying the code is enough.
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS dpdp_consents (
+  id BIGSERIAL PRIMARY KEY,
+  clerk_user_id TEXT NOT NULL,
+  version TEXT NOT NULL,
+  source TEXT NOT NULL,            -- 'signup' | 'existing_member'
+  ip_hash TEXT,
+  given_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  withdrawn_at TIMESTAMPTZ,
+  UNIQUE (clerk_user_id, version)
+);
+ALTER TABLE dpdp_consents ENABLE ROW LEVEL SECURITY;

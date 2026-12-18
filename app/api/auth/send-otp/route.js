@@ -16,6 +16,9 @@ export async function POST(req) {
   try { body = await req.json(); } catch { return Response.json({ error: "Bad request" }, { status: 400 }); }
   const phone = String(body?.phone || "").trim();
   if (!phone) return Response.json({ error: "Enter a mobile number." }, { status: 400 });
+  // Registering needs the DPDP consent (2026-12-18). Checked here so no SMS is
+  // sent, and no cost incurred, for someone who has not given it.
+  if (body?.consent !== true) return Response.json({ error: "Please tick the consent box to continue." }, { status: 400 });
 
   try {
     const ipHash = hashIp(req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim());

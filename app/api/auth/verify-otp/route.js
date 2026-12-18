@@ -8,7 +8,8 @@
 // phone number.
 
 import { verifyOtpAndSignIn } from "@/lib/phoneAuth";
-import { setSmsMarketingConsent, markSmsAsked } from "@/lib/db";
+import { setSmsMarketingConsent, markSmsAsked, recordDpdpConsent, hashIp } from "@/lib/db";
+import { CONSENT_VERSION } from "@/lib/consent";
 
 export async function POST(req) {
   let body;
@@ -16,9 +17,19 @@ export async function POST(req) {
   const phone = String(body?.phone || "").trim();
   const code = String(body?.code || "").trim();
   if (!phone || !code) return Response.json({ error: "Enter the code sent to your phone." }, { status: 400 });
+  if (body?.consent !== true) return Response.json({ error: "Please tick the consent box to continue." }, { status: 400 });
 
   const result = await verifyOtpAndSignIn(phone, code);
   if (!result.ok) return Response.json({ error: result.reason }, { status: 400 });
+  // The consent record is the evidence that this person agreed, so unlike the
+  // SMS choice below, a failure to save it stops the sign-in.
+  try {
+    const ipHash = hashIp(req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim());
+    await recordDpdpConsent(result.clerkUserId, { version: CONSENT_VERSION, source: "signup", ipHash });
+  } catch (err) {
+    console.error("Recording DPDP consent failed:", err.message);
+    return Response.json({ error: "We could not save your consent just now. Please try again." }, { status: 503 });
+  }
   // Recorded only now, once the code has proved the number is theirs. An
   // unticked box never withdraws consent an existing member gave before.
   try {

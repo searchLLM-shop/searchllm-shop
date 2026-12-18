@@ -15,6 +15,8 @@
 
 import { useState, cloneElement } from "react";
 import { useSignIn } from "@clerk/nextjs";
+import ConsentCheckbox from "./ConsentCheckbox";
+import { logStep } from "@/lib/track";
 
 const inputStyle = {
   width: "100%", padding: "10px 12px", fontSize: 14, borderRadius: 8,
@@ -36,24 +38,26 @@ export default function PhoneSignInButton({ children }) {
   );
 }
 
-function PhoneAuthModal({ onClose }) {
+export function PhoneAuthModal({ onClose, onSignedIn, title }) {
   const { signIn, setActive, isLoaded } = useSignIn();
   const [step, setStep] = useState("phone"); // "phone" | "otp"
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [smsOptIn, setSmsOptIn] = useState(false); // unticked unless they tick it
+  const [consent, setConsent] = useState(false); // DPDP consent, required and never pre-ticked
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
   async function sendOtp(e) {
     e.preventDefault();
+    if (!consent) { setError("Please tick the consent box to continue."); return; }
     setError(null);
     setBusy(true);
     try {
       const resp = await fetch("/api/auth/send-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ phone, consent }),
       });
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || "Could not send the code.");
@@ -74,7 +78,7 @@ function PhoneAuthModal({ onClose }) {
       const resp = await fetch("/api/auth/verify-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, code, smsOptIn }),
+        body: JSON.stringify({ phone, code, smsOptIn, consent }),
       });
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || "Incorrect code.");
@@ -84,6 +88,8 @@ function PhoneAuthModal({ onClose }) {
       const attempt = await signIn.create({ strategy: "ticket", ticket: json.signInToken });
       if (attempt.status === "complete") {
         await setActive({ session: attempt.createdSessionId });
+        logStep("signup_completed");
+        onSignedIn?.();
         onClose();
       } else {
         throw new Error("Sign-in could not be completed — please try again.");
@@ -108,7 +114,7 @@ function PhoneAuthModal({ onClose }) {
         style={{ background: "#fff", borderRadius: 12, padding: 24, width: 320, maxWidth: "90vw" }}
       >
         <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>
-          {step === "phone" ? "Sign in with your phone" : "Enter the code"}
+          {step === "phone" ? (title || "Sign in with your phone") : "Enter the code"}
         </div>
         <div style={{ fontSize: 12, color: "#6B7280", marginBottom: 16 }}>
           {step === "phone"
@@ -128,16 +134,14 @@ function PhoneAuthModal({ onClose }) {
               autoFocus
               required
             />
+            <ConsentCheckbox checked={consent} onChange={setConsent} />
             <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, color: "#6B7280", marginTop: 12, lineHeight: 1.5, cursor: "pointer" }}>
               <input type="checkbox" checked={smsOptIn} onChange={(e) => setSmsOptIn(e.target.checked)} style={{ marginTop: 2 }} />
               <span>Send me offers and reminders by SMS. Optional. <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a></span>
             </label>
-            <button type="submit" disabled={busy} style={{ ...primaryButtonStyle, opacity: busy ? 0.6 : 1 }}>
+            <button type="submit" disabled={busy || !consent} style={{ ...primaryButtonStyle, opacity: busy || !consent ? 0.5 : 1, cursor: busy || !consent ? "default" : "pointer" }}>
               {busy ? "Sending…" : "Send code"}
             </button>
-            <div style={{ fontSize: 11, color: "#9CA3AF", marginTop: 8, textAlign: "center" }}>
-              By continuing you agree to our <a href="/terms" target="_blank" style={{ color: "#0F6E56" }}>Terms</a> and <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a>.
-            </div>
           </form>
         ) : (
           <form onSubmit={verifyOtp}>

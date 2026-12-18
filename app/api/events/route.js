@@ -19,12 +19,16 @@ const ALLOWED = new Set([
   "visit",
   "search_submitted",
   "search_answered",
+  "signup_prompted",
+  "signup_completed",
   "affiliate_click",
   "qc_shown",
   "pwa_installed",
   "pwa_standalone_visit",
   "pwa_prompt_dismissed",
 ]);
+
+const FUNNEL = new Set(["search_submitted", "search_answered", "signup_prompted", "signup_completed"]);
 
 export async function POST(req) {
   try {
@@ -36,7 +40,10 @@ export async function POST(req) {
     }
 
     const { userId } = await auth();
-    const identity = userId || (await getOrCreateGuestId());
+    // Funnel steps stay under the visitor's anonymous cookie even after they
+    // register, so a visit and what the same person did next can be counted
+    // together. Nothing links that cookie to the account.
+    const identity = FUNNEL.has(eventType) ? await getOrCreateGuestId() : userId || (await getOrCreateGuestId());
     const country =
       req.headers.get("x-vercel-ip-country") || req.headers.get("cf-ipcountry") || null;
 

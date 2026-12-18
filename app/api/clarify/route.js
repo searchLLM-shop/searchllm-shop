@@ -12,6 +12,7 @@
 
 import { checkQuery } from "@/lib/contentFilter";
 import { nextClarifyingStep } from "@/lib/clarify";
+import { searchAccessError } from "@/lib/searchAccess";
 
 // Defensive cap matching lib/clarify.js's own backstop — belt and braces
 // against a malformed/huge client payload, not a product limit (the
@@ -20,6 +21,11 @@ const MAX_HISTORY = 8;
 
 export async function POST(req) {
   try {
+    // Same account-and-consent rule as /api/research: no free model calls for
+    // visitors who have not registered.
+    const accessError = await searchAccessError();
+    if (accessError) return accessError;
+
     const { query, history, locale, geoOverride } = await req.json();
 
     const contentCheck = checkQuery(query);
