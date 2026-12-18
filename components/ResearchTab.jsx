@@ -801,7 +801,7 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
       </div>
       {authLoaded && !isSignedIn && (
         <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", textAlign: "center", marginTop: -8, marginBottom: 14 }}>
-          Free. You'll create an account with your mobile number the first time you search.
+          Free to search. You'll create an account with your mobile number the first time. Every search earns points toward gift vouchers (a one-time platform fee applies for each 250 points) — <a href="/points" target="_blank" style={{ color: "#0F6E56" }}>how points work</a>.
         </div>
       )}
       {/* Search-block summary strip: every completed pick from earlier in
@@ -1195,7 +1195,20 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
             <div style={{ fontSize: 12, color: "#854F0B", background: "#FDF8EF", border: "0.5px solid #EADFC8", borderRadius: 8, padding: "8px 12px", margin: "10px 0" }}>
               {result.rewards.kind === "user" ? (
                 !result.rewards.atCeiling ? (
-                  <>✨ You earned <strong>{result.rewards.earned} points</strong> for this pick — {result.rewards.todayTotal} today. Clicking a recommended product link earns {LOYALTY.POINTS.CLICK} more. <a href="/points" style={{ color: "#854F0B", textDecoration: "underline" }}>How points work</a></>
+                  <div>
+                    <div style={{ lineHeight: 1.6 }}>
+                      ✨ <strong>+{result.rewards.earned} points</strong> for this pick{result.rewards.total === result.rewards.earned ? " — your first points!" : "."}{" "}
+                      {typeof result.rewards.total === "number" && (
+                        <>You have <strong>{result.rewards.total} / {result.rewards.ceiling}</strong> toward your next gift voucher — about {Math.max(1, Math.ceil((result.rewards.ceiling - result.rewards.total) / LOYALTY.POINTS.SEARCH))} more picks. </>
+                      )}
+                      Clicking a recommended product link earns {LOYALTY.POINTS.CLICK} more. <a href="/points" style={{ color: "#854F0B", textDecoration: "underline" }}>How points work</a>
+                    </div>
+                    {typeof result.rewards.total === "number" && (
+                      <div style={{ height: 6, borderRadius: 3, background: "#EADFC8", overflow: "hidden", marginTop: 8 }}>
+                        <div style={{ height: "100%", width: `${Math.min(100, (result.rewards.total / result.rewards.ceiling) * 100)}%`, background: "#0F6E56", borderRadius: 3 }} />
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <div>
                     <div style={{ marginBottom: 8, lineHeight: 1.6 }}>

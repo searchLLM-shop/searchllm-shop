@@ -16,7 +16,7 @@ import { recordEvent, recordSearchQuery } from "@/lib/db";
 import { identifyProductFromImage } from "@/lib/visionSearch";
 import { findTopMatchingListings, buildClientListingPayload, extractQueryTerms, extractBudget, priceValue, strictSearchTerms, browseStrictTsquery } from "@/lib/listingMatcher";
 import { creditSearchPoints, getGuestDayPoints, hasPaymentCredit, hashIp, recordAndCheckIp, checkAndConsumeQuota, refundQuota } from "@/lib/db";
-import { issueRetryTicket, verifyRetryTicket } from "@/lib/retryTicket";
+import { issueRetryTicket, verifyRetryTicket, retryQueryKey } from "@/lib/retryTicket";
 import { waitUntil } from "@vercel/functions";
 import { skipReason, writeAnswerPage } from "@/lib/answerPage";
 import { refreshPickPrice } from "@/lib/livePrice";
@@ -1229,10 +1229,10 @@ export async function POST(req) {
             rewards: await (async () => {
               try {
                 if (userId) {
-                  // A free retry never earns points: the first attempt may
-                  // have been credited already.
-                  if (isFreeRetry) return { kind: "user", earned: 0, todayTotal: null, capped: false };
-                  const sp = await creditSearchPoints(userId);
+                  // A free retry earns only if the attempt it retries was never
+                  // credited (see creditSearchPoints), so points are counted
+                  // exactly once per search, including the first one.
+                  const sp = await creditSearchPoints(userId, { queryKey: retryQueryKey(query), isRetry: isFreeRetry });
                   return { kind: "user", ...sp };
                 }
                 // Guest totals now include click/purchase points too, not

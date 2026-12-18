@@ -26,7 +26,7 @@ export default function PointsPage() {
       </p>
 
       <h2 style={{ fontSize: 17, fontWeight: 600, margin: "26px 0 8px" }}>Earning</h2>
-      <p><strong>Every pick you research</strong> earns points. As a guest you collect {p.GUEST_PER_PICK} points per pick, plus points for any click — but all of it expires at midnight unless you register that day. Sign up (free) and the day&apos;s points are yours to keep; signed-in members earn {p.SEARCH} points on every pick. <strong>Clicking a recommended product link earns {p.CLICK} points</strong> — once per product per day.</p>
+      <p><strong>Every pick you research</strong> earns points, starting with your very first search. You register once, free, with your mobile number, and every registered member earns {p.SEARCH} points on every pick. <strong>Clicking a recommended product link earns {p.CLICK} points</strong> — once per product per day.</p>
       <p style={{ color: "var(--color-text-secondary)", fontSize: 13 }}>
         Purchases earn no points, and this is deliberate, not an oversight: we only credit a point when we can genuinely verify the action ourselves, and a purchase confirmation depends on the affiliate network reporting it back to us — something we currently cannot verify reliably enough across every store to promise it honestly. Points are credited immediately for search and click activity; there is no pending or waiting period.
       </p>

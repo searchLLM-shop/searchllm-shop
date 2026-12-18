@@ -483,13 +483,15 @@ export default function Home() {
               </button>
             </div>
           )}
-          {usage?.points?.kind === "user" && !usage.points.atCeiling && usage.points.totalPoints > 0 && (
+          {usage?.points?.kind === "user" && !usage.points.atCeiling && (
+            // Shown from the very first visit, at 0 points, so a new member sees the goal before their first search.
             <button
               onClick={() => { setDrawerTab("rewards"); setShowAccountDrawer(true); }}
               style={{ display: "flex", width: "100%", boxSizing: "border-box", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: 12, padding: "10px 16px", marginBottom: 14, cursor: "pointer", textAlign: "left" }}
             >
               <span style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>
                 ⭐ <strong style={{ color: "var(--color-text-primary)" }}>{Number(usage.points.totalPoints).toLocaleString()} / {Number(usage.points.ceiling).toLocaleString()} points</strong> toward your next gift voucher
+                <span style={{ color: "var(--color-text-tertiary)" }}> · every search earns {LOYALTY.POINTS.SEARCH}</span>
               </span>
               <span style={{ height: 6, width: 120, borderRadius: 3, background: "var(--color-background-tertiary)", overflow: "hidden", flexShrink: 0 }}>
                 <span style={{ display: "block", height: "100%", width: `${Math.min(100, (usage.points.totalPoints / usage.points.ceiling) * 100)}%`, background: "#0F6E56", borderRadius: 3 }} />
