@@ -22,7 +22,8 @@ import { waitUntil } from "@vercel/functions";
 import { verifySignature, sendText, downloadMedia, formatAnswer, whatsappConfigured } from "@/lib/whatsapp";
 import { checkQuery } from "@/lib/contentFilter";
 import { identifyProductFromImage } from "@/lib/visionSearch";
-import { findCandidateListings, query as dbQuery, getUsageToday, getAndIncrementUsage, recordSearchQuery } from "@/lib/db";
+import { findCandidateListings, query as dbQuery, getUsageToday, getAndIncrementUsage, recordSearchQuery, hashPhone, getUserIdentityByPhoneHash, hasDpdpConsent } from "@/lib/db";
+import { CONSENT_VERSION } from "@/lib/consent";
 import { findTopMatchingListings, extractQueryTerms, buildClientListingPayload } from "@/lib/listingMatcher";
 import { extractIntent } from "@/lib/queryIntent";
 import { pickMoreChoices, maxExtrasForMode } from "@/lib/moreChoices";
@@ -115,6 +116,24 @@ async function handleMessage(msg) {
   if (dedupe.rowCount === 0) return;
 
   const identity = `wa:${from}`;
+
+  // Like the website, searching here needs a registered mobile number with the
+  // DPDP consent (2026-12-19). Nothing is researched, and no model is called,
+  // until the sender has registered this number on the site.
+  try {
+    const memberId = await getUserIdentityByPhoneHash(hashPhone(from));
+    if (!memberId || !(await hasDpdpConsent(memberId, CONSENT_VERSION))) {
+      await sendText(
+        from,
+        `Welcome to SearchLLM.shop! To get answers here, please register this mobile number first. It is free and takes about a minute: open ${SITE_URL}, tap Search, enter this number and the code we text you. Then message me again.`
+      );
+      return;
+    }
+  } catch (err) {
+    console.error("WhatsApp registration check failed:", err.message);
+    await sendText(from, "Something went wrong on our side. Please try again in a minute.").catch(() => {});
+    return;
+  }
 
   try {
     // --- Extract the question (text, or image ± caption) ---

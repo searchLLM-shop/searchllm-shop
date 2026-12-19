@@ -114,6 +114,7 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
   // server enforces it; these only decide which form to show.
   const { isLoaded: authLoaded, isSignedIn } = useUser();
   const [consentOk, setConsentOk] = useState(null); // null = not checked yet
+  const [needsNumber, setNeedsNumber] = useState(false); // signed in, but no verified mobile on file
   const [authOpen, setAuthOpen] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
   useEffect(() => {
@@ -122,7 +123,7 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
     let stale = false;
     fetch("/api/consent")
       .then((r) => r.json())
-      .then((j) => { if (!stale) setConsentOk(j?.consented === true); })
+      .then((j) => { if (!stale) { setConsentOk(j?.consented === true); setNeedsNumber(j?.hasNumber === false); } })
       .catch(() => { if (!stale) setConsentOk(false); });
     return () => { stale = true; };
   }, [authLoaded, isSignedIn]);
@@ -587,13 +588,21 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
       // Account and consent first. The search is kept and runs by itself as
       // soon as they are done (see the effect below).
       let consented = consentOk;
+      let numberMissing = needsNumber;
       if (isSignedIn && consented === null) {
-        try { consented = (await (await fetch("/api/consent")).json())?.consented === true; } catch { consented = false; }
+        try {
+          const j = await (await fetch("/api/consent")).json();
+          consented = j?.consented === true;
+          numberMissing = j?.hasNumber === false;
+        } catch { consented = false; }
         setConsentOk(consented);
+        setNeedsNumber(numberMissing);
       }
       if (!isSignedIn || !consented) {
         try { sessionStorage.setItem("sllm_pending_search", JSON.stringify({ q: searchQ, t: Date.now() })); } catch { /* storage unavailable */ }
-        if (!isSignedIn) { logStep("signup_prompted"); setAuthOpen(true); } else setConsentOpen(true);
+        // No account, or an account without a registered mobile: the sign-up form.
+        // Otherwise they only still owe the consent.
+        if (!isSignedIn || numberMissing) { logStep("signup_prompted"); setAuthOpen(true); } else setConsentOpen(true);
         return;
       }
       trackMetaSearch();
@@ -620,7 +629,7 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
       setClarifyCurrent(null);
       await fetchClarifyStep(searchQ, []);
     },
-    [query, attachment, searchCount, maxSearches, fetchClarifyStep, runResearch, archiveAndClearResult, authLoaded, isSignedIn, consentOk]
+    [query, attachment, searchCount, maxSearches, fetchClarifyStep, runResearch, archiveAndClearResult, authLoaded, isSignedIn, consentOk, needsNumber]
   );
 
   // Runs the search a visitor asked for before they were asked to register.

@@ -6,14 +6,19 @@
 //   the consent was collected, or after the policy changes; new sign-ups record
 //   theirs inside /api/auth/verify-otp.
 import { auth } from "@clerk/nextjs/server";
-import { hasDpdpConsent, recordDpdpConsent, hashIp } from "@/lib/db";
+import { currentUser } from "@clerk/nextjs/server";
+import { hasDpdpConsent, hasRegisteredNumber, recordDpdpConsent, hashIp } from "@/lib/db";
+import { isAdminUser } from "@/lib/isAdmin";
 import { CONSENT_VERSION } from "@/lib/consent";
 
 export async function GET() {
   const { userId } = await auth();
   if (!userId) return Response.json({ consented: false, signedIn: false });
   try {
-    return Response.json({ consented: await hasDpdpConsent(userId, CONSENT_VERSION), signedIn: true });
+    const [hasNumber, hasConsent] = await Promise.all([hasRegisteredNumber(userId), hasDpdpConsent(userId, CONSENT_VERSION)]);
+    // Admins are exempt on the server (lib/searchAccess.js), so the page must not ask them.
+    const consented = (hasNumber && hasConsent) || isAdminUser(await currentUser());
+    return Response.json({ consented, hasNumber, signedIn: true });
   } catch (err) {
     console.error("Consent lookup failed:", err.message);
     return Response.json({ error: "Could not check your consent." }, { status: 503 });
