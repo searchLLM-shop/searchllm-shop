@@ -159,12 +159,12 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
       onClick={close}
       style={{
         position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)",
-        display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000,
+        display: "flex", justifyContent: "center", overflowY: "auto", padding: 12, boxSizing: "border-box", zIndex: 1000,
       }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ background: "#fff", borderRadius: 12, padding: 24, width: 320, maxWidth: "90vw" }}
+        style={{ background: "#fff", borderRadius: 12, padding: 24, width: 320, maxWidth: "100%", margin: "auto" }}
       >
         <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>
           {step === "phone" ? (title || "Sign in with your phone") : "Enter the code"}

@@ -32,8 +32,8 @@ export default function ConsentModal({ onAccepted, onClose }) {
   }
 
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
-      <form onClick={(e) => e.stopPropagation()} onSubmit={accept} style={{ background: "#fff", borderRadius: 12, padding: 24, width: 340, maxWidth: "90vw" }}>
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", justifyContent: "center", overflowY: "auto", padding: 12, boxSizing: "border-box", zIndex: 1000 }}>
+      <form onClick={(e) => e.stopPropagation()} onSubmit={accept} style={{ background: "#fff", borderRadius: 12, padding: 24, width: 340, maxWidth: "100%", margin: "auto" }}>
         <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>One quick step before you search</div>
         <div style={{ fontSize: 12, color: "#6B7280" }}>We need your consent to use your data, as India's data protection law (DPDP Act, 2023) requires.</div>
         <ConsentCheckbox checked={consent} onChange={setConsent} />

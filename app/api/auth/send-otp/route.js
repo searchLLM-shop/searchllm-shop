@@ -10,6 +10,7 @@
 
 import { requestOtp } from "@/lib/phoneAuth";
 import { hashIp, recordAndCheckIp } from "@/lib/db";
+import { logOtpStep } from "@/lib/otpEvents";
 
 export async function POST(req) {
   let body;
@@ -29,6 +30,7 @@ export async function POST(req) {
   }
 
   const result = await requestOtp(phone);
+  await logOtpStep(result.ok ? "otp_requested" : "otp_send_failed");
   if (!result.ok) return Response.json({ error: result.reason }, { status: 400 });
   return Response.json({ ok: true });
 }

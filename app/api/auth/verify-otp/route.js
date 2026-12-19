@@ -10,6 +10,7 @@
 import { verifyOtpAndSignIn } from "@/lib/phoneAuth";
 import { setSmsMarketingConsent, markSmsAsked, recordDpdpConsent, hashIp } from "@/lib/db";
 import { CONSENT_VERSION } from "@/lib/consent";
+import { logOtpStep } from "@/lib/otpEvents";
 
 export async function POST(req) {
   let body;
@@ -20,6 +21,7 @@ export async function POST(req) {
   if (body?.consent !== true) return Response.json({ error: "Please tick the consent box to continue." }, { status: 400 });
 
   const result = await verifyOtpAndSignIn(phone, code);
+  await logOtpStep(result.ok ? "otp_verified" : "otp_wrong");
   if (!result.ok) return Response.json({ error: result.reason }, { status: 400 });
   // The consent record is the evidence that this person agreed, so unlike the
   // SMS choice below, a failure to save it stops the sign-in.
