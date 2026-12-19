@@ -172,7 +172,7 @@ export default function PrivacyTab() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 12px" }}>
               <div>
                 <div style={{ fontSize: 12 }}>SMS to your registered number</div>
-                <div style={{ fontSize: 10, color: "var(--color-text-tertiary)" }}>Occasional offers and reminders by text</div>
+                <div style={{ fontSize: 10, color: "var(--color-text-tertiary)" }}>Regular updates (points and gift vouchers), reminders and occasional offers by text</div>
               </div>
               <Toggle checked={consent.smsConsent} disabled={consentBusy === "sms"} onChange={(v) => toggleConsent("sms", v)} />
             </div>

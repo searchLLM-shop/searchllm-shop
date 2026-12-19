@@ -6,7 +6,7 @@ import { LOYALTY } from "@/lib/constants";
 import { t } from "@/lib/i18n";
 import TrendingStrip from "./TrendingStrip";
 import { useUser } from "@clerk/nextjs";
-import { PhoneAuthModal } from "./PhoneSignInButton";
+import { PhoneAuthModal, otpInProgress } from "./PhoneSignInButton";
 import ConsentModal from "./ConsentModal";
 import QuickCommerceRow from "./QuickCommerceRow";
 import AddToListButton from "./AddToListButton";
@@ -125,6 +125,11 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
       .then((j) => { if (!stale) setConsentOk(j?.consented === true); })
       .catch(() => { if (!stale) setConsentOk(false); });
     return () => { stale = true; };
+  }, [authLoaded, isSignedIn]);
+  // A code was sent and the page reloaded before they entered it: reopen the form
+  // at the code step instead of making them start over.
+  useEffect(() => {
+    if (authLoaded && !isSignedIn && otpInProgress()) setAuthOpen(true);
   }, [authLoaded, isSignedIn]);
   const [payingFee, setPayingFee] = useState(false);
   // Same one-off platform-fee checkout every other "pay" button in the app

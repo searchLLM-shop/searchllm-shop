@@ -28,6 +28,29 @@ const primaryButtonStyle = {
   cursor: "pointer", marginTop: 12,
 };
 
+// Keeps a visitor's place if the page reloads while they are reading their SMS
+// (common in the Facebook/Instagram in-app browser, which can reload when they
+// switch apps and back). Held in this tab's session storage only, for a few
+// minutes (a code lasts 5), and cleared the moment they finish or cancel.
+const PROGRESS_KEY = "sllm_otp_progress";
+const PROGRESS_MAX_AGE_MS = 8 * 60 * 1000;
+function readProgress() {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(PROGRESS_KEY) || "null");
+    if (p?.phone && Date.now() - (p.t || 0) < PROGRESS_MAX_AGE_MS) return p;
+  } catch { /* storage unavailable */ }
+  return null;
+}
+function saveProgress(p) {
+  try { sessionStorage.setItem(PROGRESS_KEY, JSON.stringify({ ...p, t: Date.now() })); } catch { /* storage unavailable */ }
+}
+function clearProgress() {
+  try { sessionStorage.removeItem(PROGRESS_KEY); } catch { /* storage unavailable */ }
+}
+export function otpInProgress() {
+  return readProgress() !== null;
+}
+
 export default function PhoneSignInButton({ children }) {
   const [open, setOpen] = useState(false);
   return (
@@ -40,11 +63,13 @@ export default function PhoneSignInButton({ children }) {
 
 export function PhoneAuthModal({ onClose, onSignedIn, title }) {
   const { signIn, setActive, isLoaded } = useSignIn();
-  const [step, setStep] = useState("phone"); // "phone" | "otp"
-  const [phone, setPhone] = useState("");
+  // Picks up where they left off if the page reloaded after the code was sent.
+  const [step, setStep] = useState(() => (readProgress() ? "otp" : "phone")); // "phone" | "otp"
+  const [phone, setPhone] = useState(() => readProgress()?.phone || "");
   const [code, setCode] = useState("");
-  const [smsOptIn, setSmsOptIn] = useState(false); // unticked unless they tick it
-  const [consent, setConsent] = useState(false); // DPDP consent, required and never pre-ticked
+  const [smsOptIn, setSmsOptIn] = useState(() => readProgress()?.smsOptIn === true); // unticked unless they tick it
+  const [consent, setConsent] = useState(() => readProgress()?.consent === true); // DPDP consent, required and never pre-ticked
+  const [notice, setNotice] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -61,12 +86,39 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
       });
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || "Could not send the code.");
+      saveProgress({ phone, consent, smsOptIn });
       setStep("otp");
     } catch (err) {
       setError(err.message);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function resendOtp() {
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      const resp = await fetch("/api/auth/send-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, consent }),
+      });
+      const json = await resp.json();
+      if (!resp.ok) throw new Error(json.error || "Could not send the code.");
+      saveProgress({ phone, consent, smsOptIn });
+      setNotice("We sent you a new code.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function close() {
+    clearProgress();
+    onClose();
   }
 
   async function verifyOtp(e) {
@@ -88,6 +140,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
       const attempt = await signIn.create({ strategy: "ticket", ticket: json.signInToken });
       if (attempt.status === "complete") {
         await setActive({ session: attempt.createdSessionId });
+        clearProgress();
         logStep("signup_completed");
         onSignedIn?.();
         onClose();
@@ -103,7 +156,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
 
   return (
     <div
-      onClick={onClose}
+      onClick={close}
       style={{
         position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)",
         display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000,
@@ -127,6 +180,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
             <input
               type="tel"
               inputMode="numeric"
+              autoComplete="tel-national"
               placeholder="10-digit mobile number"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -137,7 +191,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
             <ConsentCheckbox checked={consent} onChange={setConsent} />
             <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, color: "#6B7280", marginTop: 12, lineHeight: 1.5, cursor: "pointer" }}>
               <input type="checkbox" checked={smsOptIn} onChange={(e) => setSmsOptIn(e.target.checked)} style={{ marginTop: 2 }} />
-              <span>Send me offers and reminders by SMS. Optional. <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a></span>
+              <span>Send me regular updates by SMS, such as my points and gift voucher progress, plus reminders and occasional offers. Optional, and I can turn it off any time. <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a></span>
             </label>
             <button type="submit" disabled={busy || !consent} style={{ ...primaryButtonStyle, opacity: busy || !consent ? 0.5 : 1, cursor: busy || !consent ? "default" : "pointer" }}>
               {busy ? "Sending…" : "Send code"}
@@ -148,10 +202,14 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
             <input
               type="text"
               inputMode="numeric"
+              pattern="[0-9]*"
+              autoComplete="one-time-code"
+              name="otp"
+              maxLength={8}
               placeholder="Enter the code"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
-              style={inputStyle}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+              style={{ ...inputStyle, fontSize: 18, letterSpacing: 4, textAlign: "center" }}
               autoFocus
               required
             />
@@ -160,19 +218,28 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
             </button>
             <button
               type="button"
-              onClick={() => { setStep("phone"); setCode(""); setError(null); }}
-              style={{ width: "100%", background: "none", border: "none", color: "#6B7280", fontSize: 12, marginTop: 10, cursor: "pointer", textDecoration: "underline" }}
+              onClick={resendOtp}
+              disabled={busy}
+              style={{ width: "100%", background: "none", border: "none", color: "#0F6E56", fontSize: 12, marginTop: 10, cursor: "pointer", textDecoration: "underline" }}
+            >
+              Didn't get it? Send a new code
+            </button>
+            <button
+              type="button"
+              onClick={() => { clearProgress(); setStep("phone"); setCode(""); setError(null); setNotice(null); }}
+              style={{ width: "100%", background: "none", border: "none", color: "#6B7280", fontSize: 12, marginTop: 6, cursor: "pointer", textDecoration: "underline" }}
             >
               Use a different number
             </button>
           </form>
         )}
 
+        {notice && !error && <div style={{ color: "#0F6E56", fontSize: 12, marginTop: 10 }}>{notice}</div>}
         {error && <div style={{ color: "#B91C1C", fontSize: 12, marginTop: 10 }}>{error}</div>}
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={close}
           style={{ width: "100%", background: "none", border: "none", color: "#9CA3AF", fontSize: 12, marginTop: 14, cursor: "pointer" }}
         >
           Cancel
