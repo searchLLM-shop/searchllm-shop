@@ -226,6 +226,22 @@ export async function POST(req) {
       quotaHeld = true;
       quotaIdentity = identity;
     }
+    // Registered members have no daily cap, so nothing was ever written to
+    // usage_daily for them, and every report built on it (total searches, active
+    // users, a member's search count and last activity, the SMS follow-ups'
+    // "came back" check) saw none of their searches. Now that searching needs an
+    // account, that was every search. Count them here without a limit; a failed
+    // search is refunded like any other. Admins are left out so tests don't
+    // inflate the numbers.
+    else if (limit === -1 && !admin && !isFreeRetry) {
+      try {
+        await checkAndConsumeQuota(identity, 2147483647);
+        quotaHeld = true;
+        quotaIdentity = identity;
+      } catch (err) {
+        console.error("Counting a member's search failed:", err.message); // never block a search
+      }
+    }
 
     // --- Listing match (runs in plain code, never inside the AI call) ---
     // Shopper's country, from Vercel's edge geo headers (no external IP
