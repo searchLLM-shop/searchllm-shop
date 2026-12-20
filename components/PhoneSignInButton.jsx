@@ -67,7 +67,6 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
   const [step, setStep] = useState(() => (readProgress() ? "otp" : "phone")); // "phone" | "otp"
   const [phone, setPhone] = useState(() => readProgress()?.phone || "");
   const [code, setCode] = useState("");
-  const [smsOptIn, setSmsOptIn] = useState(() => readProgress()?.smsOptIn === true); // unticked unless they tick it
   const [consent, setConsent] = useState(() => readProgress()?.consent === true); // DPDP consent, required and never pre-ticked
   const [notice, setNotice] = useState(null);
   const [error, setError] = useState(null);
@@ -86,7 +85,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
       });
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || "Could not send the code.");
-      saveProgress({ phone, consent, smsOptIn });
+      saveProgress({ phone, consent });
       setStep("otp");
     } catch (err) {
       setError(err.message);
@@ -107,7 +106,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
       });
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || "Could not send the code.");
-      saveProgress({ phone, consent, smsOptIn });
+      saveProgress({ phone, consent });
       setNotice("We sent you a new code.");
     } catch (err) {
       setError(err.message);
@@ -130,7 +129,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
       const resp = await fetch("/api/auth/verify-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, code, smsOptIn, consent }),
+        body: JSON.stringify({ phone, code, consent }),
       });
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || "Incorrect code.");
@@ -189,10 +188,6 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
               required
             />
             <ConsentCheckbox checked={consent} onChange={setConsent} />
-            <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, color: "#6B7280", marginTop: 12, lineHeight: 1.5, cursor: "pointer" }}>
-              <input type="checkbox" checked={smsOptIn} onChange={(e) => setSmsOptIn(e.target.checked)} style={{ marginTop: 2 }} />
-              <span>Send me regular updates by SMS, such as my points and gift voucher progress, plus reminders and occasional offers. Optional, and I can turn it off any time. <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a></span>
-            </label>
             <button type="submit" disabled={busy || !consent} style={{ ...primaryButtonStyle, opacity: busy || !consent ? 0.5 : 1, cursor: busy || !consent ? "default" : "pointer" }}>
               {busy ? "Sending…" : "Send code"}
             </button>

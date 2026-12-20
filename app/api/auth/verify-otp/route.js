@@ -8,7 +8,7 @@
 // phone number.
 
 import { verifyOtpAndSignIn } from "@/lib/phoneAuth";
-import { setSmsMarketingConsent, markSmsAsked, recordDpdpConsent, hashIp } from "@/lib/db";
+import { recordDpdpConsent, hashIp } from "@/lib/db";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { logOtpStep } from "@/lib/otpEvents";
 
@@ -32,13 +32,8 @@ export async function POST(req) {
     console.error("Recording DPDP consent failed:", err.message);
     return Response.json({ error: "We could not save your consent just now. Please try again." }, { status: 503 });
   }
-  // Recorded only now, once the code has proved the number is theirs. An
-  // unticked box never withdraws consent an existing member gave before.
-  try {
-    if (body?.smsOptIn === true) await setSmsMarketingConsent(result.clerkUserId, true);
-    else if (result.isNew) await markSmsAsked(result.clerkUserId);
-  } catch (err) {
-    console.error("Recording SMS choice failed:", err.message); // never block sign-in
-  }
+  // No promotional-SMS choice is taken here any more (2026-12-20): the sign-up
+  // form has one required consent only, and the optional reminders-and-offers
+  // question is asked once afterwards by SmsOptInPrompt.
   return Response.json({ ok: true, signInToken: result.signInToken });
 }
