@@ -16,7 +16,7 @@
 import { useState, cloneElement } from "react";
 import { useSignIn } from "@clerk/nextjs";
 import ConsentCheckbox from "./ConsentCheckbox";
-import { logStep } from "@/lib/track";
+import { logStep, trackMetaRegistration } from "@/lib/track";
 
 const inputStyle = {
   width: "100%", padding: "10px 12px", fontSize: 14, borderRadius: 8,
@@ -141,6 +141,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
         await setActive({ session: attempt.createdSessionId });
         clearProgress();
         logStep("signup_completed");
+        if (json.isNew) trackMetaRegistration(); // only brand-new accounts, not returning sign-ins
         onSignedIn?.();
         onClose();
       } else {

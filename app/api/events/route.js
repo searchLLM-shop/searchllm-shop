@@ -64,6 +64,15 @@ export async function POST(req) {
       } : null,
     });
 
+    // Which kind of browser the visit came in: the Facebook and Instagram apps
+    // open links in their own browser, where switching to read an SMS can reset
+    // the page. Recorded once per visit, as a label only (no user-agent stored).
+    if (eventType === "visit") {
+      const ua = req.headers.get("user-agent") || "";
+      const app = /FBAN|FBAV|FB_IAB|FBIOS/i.test(ua) ? "facebook" : /Instagram/i.test(ua) ? "instagram" : null;
+      if (app) await recordEvent({ eventType: "inapp_browser", identity: await getOrCreateGuestId(), network: app, country });
+    }
+
     return Response.json({ ok: true });
   } catch (err) {
     // Analytics must never break the user's experience.

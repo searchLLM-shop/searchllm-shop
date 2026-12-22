@@ -35,5 +35,5 @@ export async function POST(req) {
   // No promotional-SMS choice is taken here any more (2026-12-20): the sign-up
   // form has one required consent only, and the optional reminders-and-offers
   // question is asked once afterwards by SmsOptInPrompt.
-  return Response.json({ ok: true, signInToken: result.signInToken });
+  return Response.json({ ok: true, signInToken: result.signInToken, isNew: result.isNew === true });
 }
