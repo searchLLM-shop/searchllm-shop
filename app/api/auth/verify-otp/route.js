@@ -11,6 +11,7 @@ import { verifyOtpAndSignIn } from "@/lib/phoneAuth";
 import { recordDpdpConsent, hashIp } from "@/lib/db";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { logOtpStep } from "@/lib/otpEvents";
+import { phoneHasCurrentConsent } from "@/lib/consentLookup";
 
 export async function POST(req) {
   let body;
@@ -18,7 +19,10 @@ export async function POST(req) {
   const phone = String(body?.phone || "").trim();
   const code = String(body?.code || "").trim();
   if (!phone || !code) return Response.json({ error: "Enter the code sent to your phone." }, { status: 400 });
-  if (body?.consent !== true) return Response.json({ error: "Please tick the consent box to continue." }, { status: 400 });
+  // Checked before the code is used, so a missing tick never burns a code.
+  if (body?.consent !== true && !(await phoneHasCurrentConsent(phone))) {
+    return Response.json({ error: "Please tick the consent box to continue.", needConsent: true }, { status: 400 });
+  }
 
   const result = await verifyOtpAndSignIn(phone, code);
   await logOtpStep(result.ok ? "otp_verified" : "otp_wrong");

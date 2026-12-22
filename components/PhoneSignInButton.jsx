@@ -69,12 +69,17 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
   const [code, setCode] = useState("");
   const [consent, setConsent] = useState(() => readProgress()?.consent === true); // DPDP consent, required and never pre-ticked
   const [notice, setNotice] = useState(null);
+  // A device that has registered before is not shown the box again: the server
+  // confirms the number's consent is on record, and asks for the tick only if it is not.
+  const [needConsent, setNeedConsent] = useState(false);
+  const knownDevice = (() => { try { return localStorage.getItem("sllm_member") === "1"; } catch { return false; } })();
+  const askConsent = !knownDevice || needConsent;
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
 
   async function sendOtp(e) {
     e.preventDefault();
-    if (!consent) { setError("Please tick the consent box to continue."); return; }
+    if (askConsent && !consent) { setError("Please tick the consent box to continue."); return; }
     setError(null);
     setBusy(true);
     try {
@@ -84,6 +89,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
         body: JSON.stringify({ phone, consent }),
       });
       const json = await resp.json();
+      if (json.needConsent) setNeedConsent(true);
       if (!resp.ok) throw new Error(json.error || "Could not send the code.");
       saveProgress({ phone, consent });
       setStep("otp");
@@ -105,6 +111,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
         body: JSON.stringify({ phone, consent }),
       });
       const json = await resp.json();
+      if (json.needConsent) { setNeedConsent(true); setStep("phone"); }
       if (!resp.ok) throw new Error(json.error || "Could not send the code.");
       saveProgress({ phone, consent });
       setNotice("We sent you a new code.");
@@ -132,6 +139,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
         body: JSON.stringify({ phone, code, consent }),
       });
       const json = await resp.json();
+      if (json.needConsent) { setNeedConsent(true); setStep("phone"); }
       if (!resp.ok) throw new Error(json.error || "Incorrect code.");
 
       // Exchange the short-lived Clerk sign-in token for a real session —
@@ -140,6 +148,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
       if (attempt.status === "complete") {
         await setActive({ session: attempt.createdSessionId });
         clearProgress();
+        try { localStorage.setItem("sllm_member", "1"); } catch { /* storage unavailable */ }
         logStep("signup_completed");
         if (json.isNew) trackMetaRegistration(); // only brand-new accounts, not returning sign-ins
         onSignedIn?.();
@@ -188,8 +197,14 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
               autoFocus
               required
             />
-            <ConsentCheckbox checked={consent} onChange={setConsent} />
-            <button type="submit" disabled={busy || !consent} style={{ ...primaryButtonStyle, opacity: busy || !consent ? 0.5 : 1, cursor: busy || !consent ? "default" : "pointer" }}>
+            {askConsent ? (
+              <ConsentCheckbox checked={consent} onChange={setConsent} />
+            ) : (
+              <div style={{ fontSize: 12, color: "#6B7280", marginTop: 12, lineHeight: 1.5 }}>
+                Welcome back. You agreed to our <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a> when you registered.
+              </div>
+            )}
+            <button type="submit" disabled={busy || (askConsent && !consent)} style={{ ...primaryButtonStyle, opacity: busy || (askConsent && !consent) ? 0.5 : 1, cursor: busy || (askConsent && !consent) ? "default" : "pointer" }}>
               {busy ? "Sending…" : "Send code"}
             </button>
           </form>
