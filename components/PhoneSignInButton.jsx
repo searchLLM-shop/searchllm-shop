@@ -216,7 +216,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
               <ConsentCheckbox checked={consent} onChange={setConsent} />
               <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, color: "#374151", marginTop: 12, lineHeight: 1.5, cursor: "pointer" }}>
                 <input type="checkbox" checked={smsOptIn} onChange={(e) => setSmsOptIn(e.target.checked)} style={{ marginTop: 2, flexShrink: 0 }} />
-                <span><strong>Don't miss out:</strong> send me offers and reminders by SMS. Optional. Without this tick you will not get them.</span>
+                <span><strong>Don't miss out:</strong> send me offers and reminders by SMS and WhatsApp. Optional. Without this tick you will not get them.</span>
               </label>
               </>
             ) : (

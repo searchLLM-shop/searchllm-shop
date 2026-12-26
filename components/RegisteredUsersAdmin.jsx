@@ -34,10 +34,11 @@ export default function RegisteredUsersAdmin() {
   if (!users) return <p style={{ fontSize: 12 }}>Loading…</p>;
 
   const opted = users.filter((u) => u.smsOffers === "Yes").length;
+  const onWhatsapp = users.filter((u) => u.whatsappOffers === "Yes").length;
   return (
     <div>
       <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
-        <span style={{ fontSize: 13, fontWeight: 500 }}>{users.length} registered · {opted} opted in to SMS offers</span>
+        <span style={{ fontSize: 13, fontWeight: 500 }}>{users.length} registered · {opted} opted in to SMS offers · {onWhatsapp} to WhatsApp</span>
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -51,7 +52,7 @@ export default function RegisteredUsersAdmin() {
       <div style={{ overflowX: "auto", border: "0.5px solid var(--color-border-tertiary)", borderRadius: 10 }}>
         <table style={{ borderCollapse: "collapse", width: "100%" }}>
           <thead>
-            <tr>{["Mobile", "Signed up", "Last active", "Searches", "Points", "SMS offers"].map((h) => <th key={h} style={head}>{h}</th>)}</tr>
+            <tr>{["Mobile", "Signed up", "Last active", "Searches", "Points", "SMS offers", "WhatsApp"].map((h) => <th key={h} style={head}>{h}</th>)}</tr>
           </thead>
           <tbody>
             {shown.map((u) => (
@@ -62,9 +63,10 @@ export default function RegisteredUsersAdmin() {
                 <td style={cell}>{u.searches}</td>
                 <td style={cell}>{u.points}</td>
                 <td style={cell}>{u.smsOffers}</td>
+                <td style={cell}>{u.whatsappOffers}</td>
               </tr>
             ))}
-            {!shown.length && <tr><td style={cell} colSpan={6}>No match.</td></tr>}
+            {!shown.length && <tr><td style={cell} colSpan={7}>No match.</td></tr>}
           </tbody>
         </table>
       </div>

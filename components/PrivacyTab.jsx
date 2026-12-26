@@ -45,7 +45,7 @@ export default function PrivacyTab() {
   const [consent, setConsent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [consentBusy, setConsentBusy] = useState(null); // "sms" | "email" | null
+  const [consentBusy, setConsentBusy] = useState(null); // "sms" | "whatsapp" | "email" | null
   const [error, setError] = useState(null);
   const [consentError, setConsentError] = useState(null);
 
@@ -175,6 +175,13 @@ export default function PrivacyTab() {
                 <div style={{ fontSize: 10, color: "var(--color-text-tertiary)" }}>Reminders to come back and occasional offers by text (account texts are separate)</div>
               </div>
               <Toggle checked={consent.smsConsent} disabled={consentBusy === "sms"} onChange={(v) => toggleConsent("sms", v)} />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 12px", borderTop: "0.5px solid var(--color-border-tertiary)" }}>
+              <div>
+                <div style={{ fontSize: 12 }}>WhatsApp on your registered number</div>
+                <div style={{ fontSize: 10, color: "var(--color-text-tertiary)" }}>Offers, reminders and news of SearchLLM.shop on WhatsApp</div>
+              </div>
+              <Toggle checked={consent.whatsappConsent} disabled={consentBusy === "whatsapp"} onChange={(v) => toggleConsent("whatsapp", v)} />
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 12px", borderTop: "0.5px solid var(--color-border-tertiary)" }}>
               <div>

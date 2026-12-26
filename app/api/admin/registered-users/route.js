@@ -40,6 +40,7 @@ export async function GET(req) {
         searches: u.searches,
         confirmed_points: u.points,
         sms_offers: u.smsOffers,
+        whatsapp_offers: u.whatsappOffers,
         user_id: u.userId,
       }))
     : [{ note: "No registered users yet" }];

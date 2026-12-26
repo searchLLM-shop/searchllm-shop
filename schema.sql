@@ -819,6 +819,10 @@ CREATE TABLE IF NOT EXISTS marketing_consent (
 ALTER TABLE marketing_consent ENABLE ROW LEVEL SECURITY;
 -- When the member was asked about SMS, whatever they answered (2026-12-14).
 ALTER TABLE marketing_consent ADD COLUMN IF NOT EXISTS sms_asked_at TIMESTAMPTZ;
+-- WhatsApp is a separate permission from SMS (2026-12-26).
+ALTER TABLE marketing_consent ADD COLUMN IF NOT EXISTS whatsapp_consent BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE marketing_consent ADD COLUMN IF NOT EXISTS whatsapp_consent_at TIMESTAMPTZ;
+ALTER TABLE marketing_consent ADD COLUMN IF NOT EXISTS whatsapp_asked_at TIMESTAMPTZ;
 
 -- Qwikcilver's own UAT feedback (2026-09-30): manually re-checking Order
 -- Status from the partner testing console (app/api/partner/qwikcilver-uat)

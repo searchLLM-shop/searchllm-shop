@@ -8,7 +8,7 @@
 // phone number.
 
 import { verifyOtpAndSignIn } from "@/lib/phoneAuth";
-import { recordDpdpConsent, setSmsMarketingConsent, markSmsAsked, hashIp } from "@/lib/db";
+import { recordDpdpConsent, setSmsMarketingConsent, setWhatsappConsent, markSmsAsked, hashIp } from "@/lib/db";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { logOtpStep } from "@/lib/otpEvents";
 import { phoneHasCurrentConsent } from "@/lib/consentLookup";
@@ -40,7 +40,12 @@ export async function POST(req) {
   // consent). Recorded only now the code has proved the number is theirs; an
   // unticked box never withdraws an earlier yes.
   try {
-    if (body?.smsOptIn === true) await setSmsMarketingConsent(result.clerkUserId, true);
+    // The box names both SMS and WhatsApp; each is stored separately so either
+    // can be switched off on its own.
+    if (body?.smsOptIn === true) {
+      await setSmsMarketingConsent(result.clerkUserId, true);
+      await setWhatsappConsent(result.clerkUserId, true);
+    }
     else if (result.isNew) await markSmsAsked(result.clerkUserId);
   } catch (err) {
     console.error("Recording SMS choice failed:", err.message); // never block sign-in
