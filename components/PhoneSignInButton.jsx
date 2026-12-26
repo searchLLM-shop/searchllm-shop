@@ -69,6 +69,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
   const [code, setCode] = useState("");
   const [consent, setConsent] = useState(() => readProgress()?.consent === true); // DPDP consent, required and never pre-ticked
   const [notice, setNotice] = useState(null);
+  const [smsOptIn, setSmsOptIn] = useState(() => readProgress()?.smsOptIn === true); // optional, never pre-ticked
   // A number whose consent is already on record is not asked to tick again, on
   // any phone or browser: the server is asked once a full number is typed.
   const [needConsent, setNeedConsent] = useState(false); // the server insisted on the tick
@@ -105,7 +106,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
       const json = await resp.json();
       if (json.needConsent) setNeedConsent(true);
       if (!resp.ok) throw new Error(json.error || "Could not send the code.");
-      saveProgress({ phone, consent });
+      saveProgress({ phone, consent, smsOptIn });
       setStep("otp");
     } catch (err) {
       setError(err.message);
@@ -127,7 +128,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
       const json = await resp.json();
       if (json.needConsent) { setNeedConsent(true); setStep("phone"); }
       if (!resp.ok) throw new Error(json.error || "Could not send the code.");
-      saveProgress({ phone, consent });
+      saveProgress({ phone, consent, smsOptIn });
       setNotice("We sent you a new code.");
     } catch (err) {
       setError(err.message);
@@ -150,7 +151,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
       const resp = await fetch("/api/auth/verify-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, code, consent }),
+        body: JSON.stringify({ phone, code, consent, smsOptIn }),
       });
       const json = await resp.json();
       if (json.needConsent) { setNeedConsent(true); setStep("phone"); }
@@ -211,7 +212,13 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
               required
             />
             {askConsent ? (
+              <>
               <ConsentCheckbox checked={consent} onChange={setConsent} />
+              <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, color: "#374151", marginTop: 12, lineHeight: 1.5, cursor: "pointer" }}>
+                <input type="checkbox" checked={smsOptIn} onChange={(e) => setSmsOptIn(e.target.checked)} style={{ marginTop: 2, flexShrink: 0 }} />
+                <span><strong>Don't miss out:</strong> send me offers and reminders by SMS. Optional. Without this tick you will not get them.</span>
+              </label>
+              </>
             ) : (
               <div style={{ fontSize: 12, color: "#6B7280", marginTop: 12, lineHeight: 1.5 }}>
                 Welcome back. This number already agreed to our <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a>.
