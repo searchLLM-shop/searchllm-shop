@@ -823,6 +823,8 @@ ALTER TABLE marketing_consent ADD COLUMN IF NOT EXISTS sms_asked_at TIMESTAMPTZ;
 ALTER TABLE marketing_consent ADD COLUMN IF NOT EXISTS whatsapp_consent BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE marketing_consent ADD COLUMN IF NOT EXISTS whatsapp_consent_at TIMESTAMPTZ;
 ALTER TABLE marketing_consent ADD COLUMN IF NOT EXISTS whatsapp_asked_at TIMESTAMPTZ;
+-- How many times someone who said no has been asked again (at most two).
+ALTER TABLE marketing_consent ADD COLUMN IF NOT EXISTS marketing_reasks INT NOT NULL DEFAULT 0;
 
 -- Qwikcilver's own UAT feedback (2026-09-30): manually re-checking Order
 -- Status from the partner testing console (app/api/partner/qwikcilver-uat)

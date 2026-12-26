@@ -9,6 +9,7 @@
 // POST {channel: "sms", consent: true|false} -> toggle SMS consent,
 //   either direction — uses the phone already on file, nothing else needed.
 // POST {channel: "whatsapp", consent: true|false} -> toggle WhatsApp consent.
+// POST {channel: "prompt", consent} -> the answer to the in-app question.
 // POST {channel: "email", consent: false} -> opt OUT of email marketing.
 // POST {channel: "email", consent: true} -> re-opt IN, reusing the email
 //   already on file from a past redemption. Fails if none exists yet —
@@ -17,7 +18,7 @@
 //   collected at all.
 
 import { auth } from "@clerk/nextjs/server";
-import { getMarketingConsent, setSmsMarketingConsent, setWhatsappConsent, setEmailMarketingConsentOut, setEmailMarketingConsentBackIn } from "@/lib/db";
+import { getMarketingConsent, setSmsMarketingConsent, setWhatsappConsent, answerMarketingPrompt, setEmailMarketingConsentOut, setEmailMarketingConsentBackIn } from "@/lib/db";
 
 export async function GET() {
   const { userId } = await auth();
@@ -35,6 +36,11 @@ export async function POST(req) {
 
   if (body?.channel === "sms") {
     await setSmsMarketingConsent(userId, body.consent === true);
+    return Response.json({ ok: true });
+  }
+
+  if (body?.channel === "prompt") {
+    await answerMarketingPrompt(userId, body.consent === true);
     return Response.json({ ok: true });
   }
 

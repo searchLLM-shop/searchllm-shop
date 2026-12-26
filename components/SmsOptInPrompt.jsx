@@ -1,15 +1,15 @@
 "use client";
 
-// Asks a signed-in member ONCE whether we may send offers and reminders by SMS
-// and WhatsApp. Someone who already said yes to SMS but was never asked about
-// WhatsApp is asked about WhatsApp only. Anyone who said no is left alone.
+// Asks a signed-in member whether we may send offers and reminders by SMS and
+// WhatsApp. The server decides when (lib/db.js promptChannels): once, then at
+// most twice more, 30 days apart, after a "no"; never after they switch it off.
 
 import { useEffect, useState } from "react";
 import { useUser } from "@clerk/nextjs";
 
 export default function SmsOptInPrompt() {
   const { isSignedIn } = useUser();
-  const [show, setShow] = useState(null); // null | "both" | "whatsapp"
+  const [show, setShow] = useState(null); // null, or the channels to ask about
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
 
@@ -20,8 +20,7 @@ export default function SmsOptInPrompt() {
       .then((r) => (r.ok ? r.json() : null))
       .then((c) => {
         if (cancelled || !c) return;
-        if (c.smsAsked === false) setShow("both");
-        else if (c.smsConsent && c.whatsappAsked === false) setShow("whatsapp");
+        if (c.askNow?.length) setShow(c.askNow);
       })
       .catch(() => {});
     return () => { cancelled = true; };
@@ -31,14 +30,12 @@ export default function SmsOptInPrompt() {
     setBusy(true);
     setMessage(null);
     try {
-      for (const channel of show === "both" ? ["sms", "whatsapp"] : ["whatsapp"]) {
-        const resp = await fetch("/api/marketing-consent", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ channel, consent }),
-        });
-        if (!resp.ok) throw new Error();
-      }
+      const resp = await fetch("/api/marketing-consent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ channel: "prompt", consent }),
+      });
+      if (!resp.ok) throw new Error();
       setShow(null);
     } catch {
       setMessage("That didn't save. Please try again.");
@@ -51,9 +48,7 @@ export default function SmsOptInPrompt() {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: 12, padding: "12px 16px", marginBottom: 14 }}>
       <div style={{ fontSize: 13, color: "var(--color-text-secondary)", lineHeight: 1.6, flex: "1 1 260px" }}>
-        {show === "whatsapp"
-          ? "May we also send you offers and reminders on WhatsApp, on your registered number?"
-          : "Account texts, such as your points and gift vouchers, are already covered. May we also send you reminders to come back and occasional offers by SMS and WhatsApp?"}
+        May we send you reminders and occasional offers by {show.map((c) => (c === "sms" ? "SMS" : "WhatsApp")).join(" and ")}, on your registered number?
         {" "}It&apos;s optional, and you can turn it off any time in the Privacy section.
         {message && <div style={{ color: "#A03530", fontSize: 12 }}>{message}</div>}
       </div>
