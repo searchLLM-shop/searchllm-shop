@@ -61,7 +61,7 @@ export default function PhoneSignInButton({ children }) {
   );
 }
 
-export function PhoneAuthModal({ onClose, onSignedIn, title }) {
+export function PhoneAuthModal({ onClose, onSignedIn, title, subtitle }) {
   const { signIn, setActive, isLoaded } = useSignIn();
   // Picks up where they left off if the page reloaded after the code was sent.
   const [step, setStep] = useState(() => (readProgress() ? "otp" : "phone")); // "phone" | "otp"
@@ -192,6 +192,9 @@ export function PhoneAuthModal({ onClose, onSignedIn, title }) {
         <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>
           {step === "phone" ? (title || "Sign in with your phone") : "Enter the code"}
         </div>
+        {step === "phone" && subtitle && (
+          <div style={{ fontSize: 12, color: "#0F6E56", lineHeight: 1.5, marginBottom: 6 }}>{subtitle}</div>
+        )}
         <div style={{ fontSize: 12, color: "#6B7280", marginBottom: 16 }}>
           {step === "phone"
             ? "We'll text you a one-time code."
