@@ -694,7 +694,6 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
         <PhoneAuthModal
           required={!isSignedIn}
           title="Register Now to Claim Reward"
-          subtitle={`Every search earns ${LOYALTY.POINTS.SEARCH} points toward gift vouchers. A ₹${LOYALTY.PLATFORM_FEE_INR} platform fee applies for each ${LOYALTY.POINTS_BLOCK_SIZE} points.`}
           onClose={() => setAuthOpen(false)}
           onSignedIn={() => setConsentOk(true)}
         />

@@ -61,7 +61,7 @@ export default function PhoneSignInButton({ children }) {
   );
 }
 
-export function PhoneAuthModal({ onClose, onSignedIn, title, subtitle, required = false }) {
+export function PhoneAuthModal({ onClose, onSignedIn, title, required = false }) {
   const { signIn, setActive, isLoaded } = useSignIn();
   // Picks up where they left off if the page reloaded after the code was sent.
   const [step, setStep] = useState(() => (readProgress() ? "otp" : "phone")); // "phone" | "otp"
@@ -188,9 +188,6 @@ export function PhoneAuthModal({ onClose, onSignedIn, title, subtitle, required 
           {step === "phone" ? (title || "Sign in with your phone") : "Enter the code"}
         </div>
         {step === "phone" && offer && <DealOffer />}
-        {step === "phone" && !offer && subtitle && (
-          <div style={{ fontSize: 12, color: "#0F6E56", lineHeight: 1.5, marginBottom: 6 }}>{subtitle}</div>
-        )}
         <div style={{ fontSize: 12, color: "#6B7280", marginBottom: 16 }}>
           {step === "phone"
             ? "We'll text you a one-time code."
@@ -222,7 +219,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title, subtitle, required 
               </>
             ) : (
               <div style={{ fontSize: 12, color: "#6B7280", marginTop: 12, lineHeight: 1.5 }}>
-                Welcome back. This number already agreed to our <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a>.
+                Welcome back. This number already agreed to our <a href="/terms" target="_blank" style={{ color: "#0F6E56" }}>Terms</a> &amp; <a href="/privacy" target="_blank" style={{ color: "#0F6E56" }}>Privacy Policy</a>.
               </div>
             )}
             <button type="submit" disabled={busy} style={{ ...primaryButtonStyle, opacity: busy ? 0.6 : 1 }}>
