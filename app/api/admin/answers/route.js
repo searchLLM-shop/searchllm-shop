@@ -1,5 +1,5 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { getDraftAnswers, setAnswerStatus, bulkPublishDrafts } from "@/lib/db";
+import { getDraftAnswers, getAnswerCounts, setAnswerStatus, bulkPublishDrafts } from "@/lib/db";
 import { isAdminUser } from "@/lib/isAdmin";
 
 async function guard() {
@@ -13,7 +13,8 @@ async function guard() {
 export async function GET() {
   const err = await guard();
   if (err) return Response.json({ error: err }, { status: err === "Forbidden" ? 403 : 401 });
-  return Response.json({ answers: await getDraftAnswers(60) });
+  const [answers, counts] = await Promise.all([getDraftAnswers(60), getAnswerCounts()]);
+  return Response.json({ answers, counts });
 }
 
 export async function PATCH(req) {

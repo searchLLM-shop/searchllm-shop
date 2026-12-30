@@ -5,6 +5,8 @@ import MetaPostMaker from "./MetaPostMaker";
 
 export default function AnswersAdmin() {
   const [answers, setAnswers] = useState([]);
+  const [counts, setCounts] = useState({ draft: 0, published: 0, rejected: 0 });
+  const [view, setView] = useState("draft"); // which status is listed
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [expanded, setExpanded] = useState(null);
@@ -16,6 +18,7 @@ export default function AnswersAdmin() {
       const json = await resp.json();
       if (!resp.ok) throw new Error(json.error || "Failed");
       setAnswers(json.answers || []);
+      if (json.counts) setCounts(json.counts);
     } catch (e) { setError(e.message); }
   }, []);
 
@@ -33,7 +36,7 @@ export default function AnswersAdmin() {
   }
 
   async function publishAll() {
-    const drafts = answers.filter((a) => a.status === "draft").length;
+    const drafts = counts.draft;
     if (!window.confirm(`Publish all ${drafts} draft answers? They'll become public, indexable pages.`)) return;
     setBusy("all");
     try {
@@ -45,8 +48,8 @@ export default function AnswersAdmin() {
     } finally { setBusy(null); }
   }
 
-  const drafts = answers.filter((a) => a.status === "draft").length;
-  const published = answers.filter((a) => a.status === "published").length;
+  const drafts = counts.draft;
+  const shown = answers.filter((a) => a.status === view);
 
   if (error) return <div style={{ fontSize: 12, color: "#A03530" }}>{error}</div>;
 
@@ -55,7 +58,6 @@ export default function AnswersAdmin() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, gap: 10, flexWrap: "wrap" }}>
         <h3 style={{ fontSize: 14, fontWeight: 500, margin: 0 }}>Answer pages</h3>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <span style={{ fontSize: 11, color: "var(--color-text-tertiary)" }}>{published} live · {drafts} draft</span>
           {drafts > 0 && (
             <button onClick={publishAll} disabled={busy === "all"}
               style={{ background: "#0F6E56", color: "#fff", border: "none", borderRadius: 7, padding: "5px 12px", fontSize: 11, fontWeight: 500, cursor: "pointer" }}>
@@ -69,12 +71,24 @@ export default function AnswersAdmin() {
         and thin or wrong pages hurt the whole site&apos;s standing in search.
       </p>
 
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+        {[["draft", "Drafts"], ["published", "Published"], ["rejected", "Rejected"]].map(([key, label]) => (
+          <button key={key} onClick={() => { setView(key); setExpanded(null); setPosting(null); }}
+            style={{ border: "0.5px solid var(--color-border-secondary)", borderRadius: 16, padding: "4px 12px", fontSize: 11, cursor: "pointer", background: view === key ? "#0F6E56" : "none", color: view === key ? "#fff" : "var(--color-text-secondary)" }}>
+            {label} ({counts[key]})
+          </button>
+        ))}
+      </div>
+      {counts[view] > shown.length && (
+        <div style={{ fontSize: 11, color: "var(--color-text-tertiary)", marginBottom: 8 }}>Showing the newest {shown.length}.</div>
+      )}
+
       {answers.length === 0 ? (
         <div style={{ fontSize: 12, color: "var(--color-text-tertiary)", padding: "12px 0" }}>
           No answer pages yet. They&apos;re created automatically as people search.
         </div>
       ) : (
-        answers.map((a) => (
+        shown.map((a) => (
           <div key={a.id} style={{ border: "0.5px solid var(--color-border-tertiary)", borderRadius: 10, padding: 12, marginBottom: 8, background: a.status === "draft" ? "var(--color-background-secondary)" : "transparent" }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10, marginBottom: 4 }}>
               <span style={{ fontSize: 13, fontWeight: 500 }}>{a.topic || a.headline}</span>
