@@ -1,7 +1,7 @@
 "use client";
 
-// The DPDP consent box, shared by the sign-up form and the one-off prompt for
-// existing members. Never pre-ticked. Says what is collected, why, that it is
+// The DPDP consent box, used by the one-off prompt for
+// existing members (sign-up itself shows a one-line agreement notice). Never pre-ticked. Says what is collected, why, that it is
 // not sold, and how to withdraw.
 export default function ConsentCheckbox({ checked, onChange }) {
   return (

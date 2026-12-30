@@ -974,7 +974,7 @@ CREATE TABLE IF NOT EXISTS dpdp_consents (
   id BIGSERIAL PRIMARY KEY,
   clerk_user_id TEXT NOT NULL,
   version TEXT NOT NULL,
-  source TEXT NOT NULL,            -- 'signup' | 'existing_member'
+  source TEXT NOT NULL,            -- 'signup' (ticked box) | 'signup_notice' (notice line) | 'existing_member'
   ip_hash TEXT,
   given_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   withdrawn_at TIMESTAMPTZ,

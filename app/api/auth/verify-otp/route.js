@@ -31,7 +31,7 @@ export async function POST(req) {
   // SMS choice below, a failure to save it stops the sign-in.
   try {
     const ipHash = hashIp(req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim());
-    await recordDpdpConsent(result.clerkUserId, { version: CONSENT_VERSION, source: "signup", ipHash });
+    await recordDpdpConsent(result.clerkUserId, { version: CONSENT_VERSION, source: "signup_notice", ipHash });
   } catch (err) {
     console.error("Recording DPDP consent failed:", err.message);
     return Response.json({ error: "We could not save your consent just now. Please try again." }, { status: 503 });
