@@ -450,7 +450,7 @@ export default function Home() {
               by clicking into a profile section. No plan tier (2026-08-25):
               every account follows the same flat rule, so this is the same
               banner for everyone, always. */}
-          <DealBanner />
+          <DealBanner onRedeem={() => { setDrawerTab("rewards"); setShowAccountDrawer(true); }} />
           <SmsOptInPrompt />
           {usage?.points?.kind === "user" && usage.points.voucherReady && usage.points.voucherReady.id !== seenVoucherId && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", background: "#EEF7F3", border: "1px solid #BFDED1", borderRadius: 12, padding: "12px 16px", marginBottom: 14 }}>

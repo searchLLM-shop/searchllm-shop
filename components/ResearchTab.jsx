@@ -1315,6 +1315,7 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
                     Find it on Amazon →
                   </a>
                 </div>
+                <DealHint amazonLink />
               </div>
               <div style={{ padding: "7px 14px", background: "var(--color-background-secondary)", fontSize: 11, color: "var(--color-text-tertiary)", lineHeight: 1.5 }}>
                 This is an Amazon affiliate link: as an Amazon Associate we earn from qualifying purchases, and your price never changes. The AI chose this product with no knowledge of what we earn. It opens an Amazon search, so check the price, availability and exact model there.

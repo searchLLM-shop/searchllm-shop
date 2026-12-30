@@ -17,6 +17,7 @@ import { useState, cloneElement, useEffect } from "react";
 import { useSignIn } from "@clerk/nextjs";
 import ConsentCheckbox from "./ConsentCheckbox";
 import { logStep, trackMetaRegistration } from "@/lib/track";
+import { DealOffer, useDealOffer } from "./DealBanner";
 
 const inputStyle = {
   width: "100%", padding: "10px 12px", fontSize: 14, borderRadius: 8,
@@ -69,6 +70,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title, subtitle }) {
   const [code, setCode] = useState("");
   const [consent, setConsent] = useState(() => readProgress()?.consent === true); // DPDP consent, required and never pre-ticked
   const [notice, setNotice] = useState(null);
+  const offer = useDealOffer(); // "Steal a Deal", shown on the register window while it is open
   const [smsOptIn, setSmsOptIn] = useState(() => readProgress()?.smsOptIn === true); // optional, never pre-ticked
   // A number whose consent is already on record is not asked to tick again, on
   // any phone or browser: the server is asked once a full number is typed.
@@ -192,7 +194,8 @@ export function PhoneAuthModal({ onClose, onSignedIn, title, subtitle }) {
         <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 4 }}>
           {step === "phone" ? (title || "Sign in with your phone") : "Enter the code"}
         </div>
-        {step === "phone" && subtitle && (
+        {step === "phone" && offer && <DealOffer />}
+        {step === "phone" && !offer && subtitle && (
           <div style={{ fontSize: 12, color: "#0F6E56", lineHeight: 1.5, marginBottom: 6 }}>{subtitle}</div>
         )}
         <div style={{ fontSize: 12, color: "#6B7280", marginBottom: 16 }}>
@@ -219,7 +222,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title, subtitle }) {
               <ConsentCheckbox checked={consent} onChange={setConsent} />
               <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, color: "#374151", marginTop: 12, lineHeight: 1.5, cursor: "pointer" }}>
                 <input type="checkbox" checked={smsOptIn} onChange={(e) => setSmsOptIn(e.target.checked)} style={{ marginTop: 2, flexShrink: 0 }} />
-                <span><strong>Don't miss out:</strong> send me offers and reminders by SMS and WhatsApp. Optional. Without this tick you will not get them.</span>
+                <span><strong>{offer ? "Want more deals like this?" : "Don't miss out on deals:"}</strong> tick to get deal alerts, offers and reminders by SMS and WhatsApp. Optional. Without this tick you will not hear about them.</span>
               </label>
               </>
             ) : (

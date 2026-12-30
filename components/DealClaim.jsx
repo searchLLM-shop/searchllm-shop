@@ -100,12 +100,12 @@ export default function DealClaim() {
     <main style={{ maxWidth: 560, margin: "0 auto", padding: "24px 16px 48px", fontFamily: "system-ui, sans-serif", color: "#111827" }}>
       <a href="/" style={{ fontSize: 13, color: "#0F6E56", textDecoration: "none" }}>← SearchLLM.shop</a>
       <h1 style={{ fontSize: 24, margin: "12px 0 4px" }}>{DEAL.NAME}</h1>
-      <p style={{ fontSize: 15, margin: "0 0 16px", lineHeight: 1.6 }}>Shop for {minOrder} or more through our partner link and get a gift voucher. No platform fee.</p>
+      <p style={{ fontSize: 15, margin: "0 0 16px", lineHeight: 1.6 }}>Shop for {minOrder} or more through our partner link and get a gift voucher. No points needed and no platform fee.</p>
 
       <div style={card}>
         <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.9 }}>
           <li>Register or sign in with your mobile number.</li>
-          <li>While signed in, search for what you want and tap the product&apos;s <strong>View on …</strong> button (our partner link). Amazon links and the other &ldquo;where to find it&rdquo; links do not count.</li>
+          <li>While signed in, search for what you want and tap the product&apos;s <strong>View on …</strong> button (our partner link){state?.amazon ? ", or our Amazon link" : ""}. {state?.amazon ? "Other" : "Amazon links and the other"} &ldquo;where to find it&rdquo; links do not count.</li>
           <li>Place an order of {minOrder} or more in that visit.</li>
           <li>Come back here, pick that product, and upload a screenshot of the order or payment.</li>
           <li>After delivery, upload a screenshot showing it delivered.</li>
@@ -157,7 +157,7 @@ export default function DealClaim() {
               </label>
               <label style={{ display: "flex", gap: 8, fontSize: 12, lineHeight: 1.5, marginBottom: 12, cursor: "pointer" }}>
                 <input type="checkbox" checked={form.agree} onChange={set("agree")} style={{ marginTop: 2 }} />
-                <span>I agree to share screenshots of this order so SearchLLM.shop can check my claim. I will hide card numbers and OTPs. They are deleted {DEAL.PROOF_RETENTION_DAYS} days after the decision.</span>
+                <span>I agree to share screenshots of this order so SearchLLM.shop can check my claim, and to join its rewards programme, which is how the voucher is issued. I will hide card numbers and OTPs. They are deleted {DEAL.PROOF_RETENTION_DAYS} days after the decision.</span>
               </label>
               <button type="submit" disabled={busy === "form" || !form.agree} style={{ ...button, opacity: busy === "form" || !form.agree ? 0.5 : 1 }}>
                 {busy === "form" ? "Saving…" : "Next: add screenshots"}

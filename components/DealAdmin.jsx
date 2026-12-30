@@ -54,10 +54,21 @@ export default function DealAdmin() {
         </div>
       </div>
 
+      <div style={box}>
+        <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Amazon orders {data.amazon ? "COUNT" : "do not count"}</div>
+        <div style={{ fontSize: 12, color: "#B42318", lineHeight: 1.6, marginBottom: 8 }}>
+          Amazon&apos;s Associates rules forbid offering any incentive for using its links. Breaking them can lose unpaid fees and close the account. Turn this on only with Amazon&apos;s written permission.
+        </div>
+        <button disabled={busy} style={btn}
+          onClick={() => act({ action: "amazon", on: !data.amazon }, data.amazon ? null : "Count Amazon orders? Amazon forbids incentives on its links and may close your Associates account.")}>
+          {data.amazon ? "Stop counting Amazon orders" : "Count Amazon orders"}
+        </button>
+      </div>
+
       {error && <p style={{ fontSize: 12, color: "#B42318" }}>{error}</p>}
       <p style={{ fontSize: 13, fontWeight: 500 }}>{waiting} waiting for your decision · {data.claims.length} claims in all</p>
       <p style={{ fontSize: 12, color: "var(--color-text-tertiary)", lineHeight: 1.6 }}>
-        Before approving: check the screenshots match the order ID, amount and product; find the sale in the partner network&apos;s report by the click ID; and wait until the return period has passed.
+        Before approving: check the screenshots match the order ID, amount and product; find the sale in the partner network&apos;s report by the click ID; and wait until the return period has passed. An Amazon link carries no click ID in Amazon&apos;s reports, so match those by product and date.
       </p>
 
       {data.claims.map((c) => (

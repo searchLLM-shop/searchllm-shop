@@ -1,9 +1,10 @@
 // app/api/admin/deal/route.js — admin side of "Steal a Deal".
-//   GET  -> { mode, claims }
+//   GET  -> { mode, amazon, claims }
 //   POST {action: "mode", mode} | {action: "approve", claimId, voucherInr}
 //        | {action: "reject", claimId, note} | {action: "delete-proofs", claimId}
+//        | {action: "amazon", on}
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { getDealMode, setDealMode, getClaimsForAdmin, approveClaim, rejectClaim, deleteProofs } from "@/lib/deal";
+import { getDealMode, setDealMode, getClaimsForAdmin, approveClaim, rejectClaim, deleteProofs, getDealAmazon, setDealAmazon } from "@/lib/deal";
 import { isAdminUser } from "@/lib/isAdmin";
 
 async function adminId() {
@@ -17,7 +18,7 @@ export async function GET() {
   const who = await adminId();
   if (who.error) return who.error;
   try {
-    return Response.json({ mode: await getDealMode(), claims: await getClaimsForAdmin() });
+    return Response.json({ mode: await getDealMode(), amazon: await getDealAmazon(), claims: await getClaimsForAdmin() });
   } catch (err) {
     console.error("Deal admin list failed:", err.message);
     return Response.json({ error: "Could not load claims" }, { status: 500 });
@@ -31,6 +32,10 @@ export async function POST(req) {
   try {
     if (body.action === "mode") {
       return (await setDealMode(body.mode)) ? Response.json({ ok: true }) : Response.json({ error: "Unknown setting" }, { status: 400 });
+    }
+    if (body.action === "amazon") {
+      await setDealAmazon(body.on === true);
+      return Response.json({ ok: true });
     }
     const claimId = Number(body.claimId);
     if (!Number.isInteger(claimId)) return Response.json({ error: "Bad claim" }, { status: 400 });

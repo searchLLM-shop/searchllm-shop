@@ -48,7 +48,7 @@ export default function SmsOptInPrompt() {
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between", background: "var(--color-background-secondary)", border: "0.5px solid var(--color-border-tertiary)", borderRadius: 12, padding: "12px 16px", marginBottom: 14 }}>
       <div style={{ fontSize: 13, color: "var(--color-text-secondary)", lineHeight: 1.6, flex: "1 1 260px" }}>
-        May we send you reminders and occasional offers by {show.map((c) => (c === "sms" ? "SMS" : "WhatsApp")).join(" and ")}, on your registered number?
+        Want to hear about more deals? May we send you deal alerts, offers and reminders by {show.map((c) => (c === "sms" ? "SMS" : "WhatsApp")).join(" and ")}, on your registered number?
         {" "}It&apos;s optional, and you can turn it off any time in the Privacy section.
         {message && <div style={{ color: "#A03530", fontSize: 12 }}>{message}</div>}
       </div>
