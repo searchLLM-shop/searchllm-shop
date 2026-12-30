@@ -62,7 +62,7 @@ export default function PhoneSignInButton({ children }) {
   );
 }
 
-export function PhoneAuthModal({ onClose, onSignedIn, title, subtitle }) {
+export function PhoneAuthModal({ onClose, onSignedIn, title, subtitle, required = false }) {
   const { signIn, setActive, isLoaded } = useSignIn();
   // Picks up where they left off if the page reloaded after the code was sent.
   const [step, setStep] = useState(() => (readProgress() ? "otp" : "phone")); // "phone" | "otp"
@@ -181,7 +181,7 @@ export function PhoneAuthModal({ onClose, onSignedIn, title, subtitle }) {
 
   return (
     <div
-      onClick={close}
+      onClick={required ? undefined : close}
       style={{
         position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)",
         display: "flex", justifyContent: "center", overflowY: "auto", padding: 12, boxSizing: "border-box", zIndex: 1000,
@@ -274,13 +274,19 @@ export function PhoneAuthModal({ onClose, onSignedIn, title, subtitle }) {
         {notice && !error && <div style={{ color: "#0F6E56", fontSize: 12, marginTop: 10 }}>{notice}</div>}
         {error && <div style={{ color: "#B91C1C", fontSize: 12, marginTop: 10 }}>{error}</div>}
 
-        <button
-          type="button"
-          onClick={close}
-          style={{ width: "100%", background: "none", border: "none", color: "#9CA3AF", fontSize: 12, marginTop: 14, cursor: "pointer" }}
-        >
-          Cancel
-        </button>
+        {required ? (
+          step === "phone" && (
+            <div style={{ fontSize: 12, color: "#6B7280", marginTop: 12, textAlign: "center" }}>Already registered? Enter your number to sign in.</div>
+          )
+        ) : (
+          <button
+            type="button"
+            onClick={close}
+            style={{ width: "100%", background: "none", border: "none", color: "#9CA3AF", fontSize: 12, marginTop: 14, cursor: "pointer" }}
+          >
+            Cancel
+          </button>
+        )}
       </div>
     </div>
   );

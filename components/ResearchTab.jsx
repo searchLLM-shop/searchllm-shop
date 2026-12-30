@@ -133,17 +133,6 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
   useEffect(() => {
     if (authLoaded && !isSignedIn && otpInProgress()) setAuthOpen(true);
   }, [authLoaded, isSignedIn]);
-  // A visitor who is not signed in is shown the register window as the page
-  // opens (2026-12-28): once per browser session, and Cancel leaves them free to
-  // look around. It opens again when they press Search.
-  useEffect(() => {
-    if (!authLoaded || isSignedIn) return;
-    try {
-      if (sessionStorage.getItem("sllm_register_shown")) return;
-      sessionStorage.setItem("sllm_register_shown", "1");
-    } catch { /* storage unavailable: show it */ }
-    setAuthOpen(true);
-  }, [authLoaded, isSignedIn]);
   const [payingFee, setPayingFee] = useState(false);
   // Same one-off platform-fee checkout every other "pay" button in the app
   // uses (RewardsTab, the homepage banner) — kept local here rather than
@@ -698,8 +687,12 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
 
   return (
     <div>
-      {authOpen && (
+      {/* The search page is for registered visitors only (2026-12-30): a signed-out
+          visitor gets the register window as the page opens, with no way past it.
+          Terms and Privacy open in their own tab. */}
+      {(authOpen || (authLoaded && !isSignedIn)) && (
         <PhoneAuthModal
+          required={!isSignedIn}
           title="Register Now to Claim Reward"
           subtitle={`Every search earns ${LOYALTY.POINTS.SEARCH} points toward gift vouchers. A ₹${LOYALTY.PLATFORM_FEE_INR} platform fee applies for each ${LOYALTY.POINTS_BLOCK_SIZE} points.`}
           onClose={() => setAuthOpen(false)}
