@@ -11,6 +11,7 @@ import { auth, currentUser } from "@clerk/nextjs/server";
 import { isAdminUser } from "@/lib/isAdmin";
 import { getFollowupCandidates, getFollowupStats, getDecryptedPhoneForUser } from "@/lib/db";
 import { FOLLOWUP_STAGES, runFollowups, sendTemplate, inSendingHours } from "@/lib/smsFollowups";
+import { purgeOldProofs } from "@/lib/deal";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -27,7 +28,11 @@ async function adminId() {
 }
 
 export async function GET(req) {
-  if (isCronAuthorized(req)) return Response.json(await runFollowups());
+  if (isCronAuthorized(req)) {
+    // the daily run also clears expired offer screenshots
+    await purgeOldProofs().catch((e) => console.error("Screenshot purge failed:", e.message));
+    return Response.json(await runFollowups());
+  }
 
   const who = await adminId();
   if (who.error) return who.error;

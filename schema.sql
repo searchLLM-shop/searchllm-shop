@@ -981,3 +981,34 @@ CREATE TABLE IF NOT EXISTS dpdp_consents (
   UNIQUE (clerk_user_id, version)
 );
 ALTER TABLE dpdp_consents ENABLE ROW LEVEL SECURITY;
+
+-- "Steal a Deal" offer claims (2026-12-30, lib/deal.js; also created on first use).
+CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS deal_claims (
+  id SERIAL PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  click_id TEXT NOT NULL,
+  order_id TEXT NOT NULL,
+  order_amount NUMERIC(12,2) NOT NULL,
+  order_date DATE NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft',   -- draft | submitted | approved | rejected
+  voucher_inr INTEGER,
+  admin_note TEXT,
+  decided_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  submitted_at TIMESTAMPTZ,
+  decided_at TIMESTAMPTZ
+);
+CREATE UNIQUE INDEX IF NOT EXISTS deal_claims_order ON deal_claims (lower(order_id)) WHERE status <> 'rejected';
+CREATE TABLE IF NOT EXISTS deal_proofs (
+  claim_id INTEGER NOT NULL REFERENCES deal_claims(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,                     -- order | delivered
+  mime TEXT NOT NULL,
+  sha256 TEXT NOT NULL,
+  data_encrypted TEXT NOT NULL,
+  uploaded_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (claim_id, kind)
+);
+ALTER TABLE app_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE deal_claims ENABLE ROW LEVEL SECURITY;
+ALTER TABLE deal_proofs ENABLE ROW LEVEL SECURITY;

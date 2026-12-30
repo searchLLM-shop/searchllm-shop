@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { trackEvent, logStep, trackMetaSearch } from "@/lib/track";
 import { LOYALTY } from "@/lib/constants";
+import { DealHint } from "./DealBanner";
 import { t } from "@/lib/i18n";
 import TrendingStrip from "./TrendingStrip";
 import { useUser } from "@clerk/nextjs";
@@ -1134,6 +1135,7 @@ export default function ResearchTab({ maxSearches, searchCount, onSearchComplete
                 </div>
               </div>
               <div style={{ fontSize: 10, color: "var(--color-text-tertiary)", marginTop: 8 }}>This never changes the price you pay, and it&apos;s never the reason this option was suggested — see alternatives below.</div>
+              <DealHint />
               {/* vCommission (Shopsy/Myntra) is the one network where we
                   actually get purchase confirmation back — see the admin
                   panel in app/api/admin/vcommission-purchases and TERMS
