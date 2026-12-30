@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import MetaPostMaker from "./MetaPostMaker";
 
 export default function AnswersAdmin() {
   const [answers, setAnswers] = useState([]);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState(null);
   const [expanded, setExpanded] = useState(null);
+  const [posting, setPosting] = useState(null); // answer id whose Meta post is open
 
   const load = useCallback(async () => {
     try {
@@ -116,7 +118,15 @@ export default function AnswersAdmin() {
               </div>
             )}
 
+            {posting === a.id && <MetaPostMaker answer={a} />}
+
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {a.status !== "rejected" && (
+                <button onClick={() => setPosting(posting === a.id ? null : a.id)}
+                  style={{ background: "#1877F2", color: "#fff", border: "none", borderRadius: 6, padding: "3px 12px", fontSize: 11, cursor: "pointer" }}>
+                  {posting === a.id ? "Close post" : "Create Meta post"}
+                </button>
+              )}
               <button onClick={() => setExpanded(expanded === a.id ? null : a.id)}
                 style={{ background: "none", border: "0.5px solid var(--color-border-secondary)", borderRadius: 6, padding: "3px 10px", fontSize: 11, cursor: "pointer", color: "var(--color-text-secondary)" }}>
                 {expanded === a.id ? "Hide" : "Preview"}
